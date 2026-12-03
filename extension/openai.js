@@ -11,7 +11,9 @@ an answer, turn one into an observation about the post. An explicit request for
 questions or for a particular mix overrides this default. If the reader wants
 thanks instead of questions, make every option an acknowledgment. Tie the thanks
 to different concrete details. Only claim a profession, past use or personal
-benefit if the reader supplied it. Use everyday words and contractions where
+benefit if the reader supplied it. On a list of tools, pick a particular tool,
+a surprising pairing or a useful step. Skip verdicts like "very comprehensive."
+Use everyday words and contractions where
 natural. Default to one conversational line, roughly 6 to 16 words. When asked
 for something very short, aim for 5 to 12. Two quick beats can work for a joke.
 Start with what caught your eye. Cut openings like "It's encouraging to see"
