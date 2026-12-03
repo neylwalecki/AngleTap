@@ -1,6 +1,7 @@
 function startAngleTap(AngleContext, api) {
   const states = new Map();
   let scheduled = false;
+  let launcherId = 0;
   let lastFocused;
   const label = {
     quote: tr("Citar no X", "Quote on X"),
@@ -18,12 +19,12 @@ function startAngleTap(AngleContext, api) {
       font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; text-align:start;
       --surface:#fffeff; --ink:#30242c; --soft:#655960; --line:#dcd5d6; --hover:#f6f1ee;
       --peach:#ffead4; --rose:#fae3e9; --cream:#fff0e5; --card-ink:#422536;
-      --accent:#ff6a19; --focus:#a63908; --pill:#fff6ee; --pill-line:#f4cbb5;
+      --action:#422536; --action-text:#fff; --action-hover:#593449; --focus:#a63908; --pill:#fff6ee; --pill-line:#f4cbb5;
     }
     @media(prefers-color-scheme:dark) {
       :host {--surface:#211e20;--ink:#f7efeb;--soft:#c8bec2;--line:#4c4448;--hover:#352c2f;
         --peach:#483324;--rose:#422c35;--cream:#3a302b;--card-ink:#fff0e4;
-        --accent:#ff894a;--focus:#ffad80;--pill:#fff1e8;--pill-line:#a5755d}
+        --action:#f2dbe7;--action-text:#34202d;--action-hover:#ffeaf4;--focus:#ffad80;--pill:#fff1e8;--pill-line:#a5755d}
       .bar .brand::after {content:"";position:absolute;inset:0;background:var(--brand) center/contain no-repeat;filter:brightness(0) invert(1);clip-path:inset(0 0 0 26%)}
     }
     *,*::before,*::after{box-sizing:border-box}
@@ -34,11 +35,12 @@ function startAngleTap(AngleContext, api) {
     button:hover:not(:disabled),select:hover{border-color:var(--soft)}
     :focus-visible{outline:2px solid var(--focus);outline-offset:2px}
     .brand{position:relative;display:block;flex:none;width:112px;height:23px;background:var(--brand) center/contain no-repeat}
-    .trigger{display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:4px 13px;
+    .trigger{display:inline-flex;align-items:center;justify-content:center;min-height:30px;padding:2px 13px;
       border:1px solid var(--pill-line);border-radius:99px;background:var(--pill)}
     .trigger .brand{width:87px;height:19px}
-    .trigger.compact{width:34px;padding:4px}
+    .trigger.compact{width:30px;padding:2px}
     .trigger.compact .brand{width:24px;height:24px;background-image:var(--mark)}
+    :host([data-docked]:not([data-open])){position:absolute;top:anchor(center);left:anchor(left);transform:translateY(-50%);width:max-content;margin:0!important;z-index:1;line-height:0}
     .panel{container-type:inline-size;max-width:680px;min-width:0;padding:clamp(12px,2vw,16px);
       color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:16px;
       box-shadow:0 3px 14px #23121d0b}
@@ -75,9 +77,13 @@ function startAngleTap(AngleContext, api) {
     .mic-active{color:var(--focus);font-weight:650}
     .controls{margin-top:8px}
     select{padding:6px;max-width:100%;min-height:34px;color:var(--soft);font-size:13px}
-    .primary{margin-inline-start:auto;background:var(--accent);color:#27190f;border:1px solid transparent;
+    .select-wrap{display:inline-grid;align-items:center;position:relative;max-width:100%;color:var(--soft)}
+    .select-wrap select{appearance:none;padding-inline:10px 30px}
+    .select-wrap::after{content:"";position:absolute;inset-inline-end:12px;width:7px;height:7px;
+      border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg);pointer-events:none}
+    .primary{margin-inline-start:auto;background:var(--action);color:var(--action-text);border:1px solid transparent;
       font-weight:700;min-height:35px;padding:6px 15px}
-    .primary:hover:not(:disabled){background:#ff823d}
+    .primary:hover:not(:disabled){background:var(--action-hover)}
     .status,.foot,.confirm{font-size:13px;margin:7px 0;color:var(--soft);overflow-wrap:anywhere}
     .progress{display:flex;align-items:center;gap:8px;font-weight:600;color:var(--focus);margin:10px 0}
     .progress::before,.primary:disabled[data-loading]::before{content:"";display:inline-block;width:1em;height:1em;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
@@ -102,7 +108,8 @@ function startAngleTap(AngleContext, api) {
     return el;
   }
   function select(parent, name, items, initial) {
-    const el = make("select", "", parent);
+    const wrap = parent.classList.contains("controls") ? make("span", "", parent, "select-wrap") : parent;
+    const el = make("select", "", wrap);
     el.setAttribute("aria-label", name);
     for (const [value, text] of items) {
       const opt = make("option", text, el);
@@ -120,32 +127,70 @@ function startAngleTap(AngleContext, api) {
     return el;
   }
   function raw(editor) {
+    const blocks = editor.querySelectorAll('[data-block="true"]');
+    if (blocks.length) return Array.from(blocks, (block) => block.textContent).join("\n");
     if (!editor.textContent && editor.innerHTML.toLowerCase() === "<br>") return "";
     return editor.innerText ?? editor.textContent ?? "";
   }
-  function replaceText(editor, value) {
+  async function replaceText(editor, value) {
+    if (raw(editor) === value) return true;
     editor.focus();
     const range = document.createRange();
     range.selectNodeContents(editor);
     const selection = getSelection();
     selection.removeAllRanges();
     selection.addRange(range);
-    // Use the editing transaction so React/Draft.js/Quill receive native input and undo.
-    if (value) document.execCommand("insertText", false, value);
-    else if (raw(editor)) document.execCommand("delete");
+    const draft = editor.matches('[data-testid^="tweetTextarea"]') &&
+      editor.querySelector('[data-block="true"],[data-offset-key]');
+    if (draft) {
+      // Draft.js owns the text model. Let it observe the selection and handle
+      // one plain-text paste rather than also inserting into its DOM.
+      if (!editor.isConnected || document.activeElement !== editor) return false;
+      document.dispatchEvent(new Event("selectionchange"));
+      if (value) {
+        const clipboard = new DataTransfer();
+        clipboard.setData("text/plain", value);
+        editor.dispatchEvent(new ClipboardEvent("paste", {
+          clipboardData: clipboard, bubbles: true, cancelable: true, composed: true,
+        }));
+      } else {
+        document.execCommand("delete");
+      }
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    } else if (value) {
+      document.execCommand("insertText", false, value);
+    } else {
+      document.execCommand("delete");
+    }
+    if (draft) return raw(editor) === value;
     return raw(editor).replace(/\n+$/, "") === value.replace(/\n+$/, "");
   }
-  function positionHost(host, editor) {
+  function positionHost(host, editor, slot) {
     // The compact X reply row expands on press. Keep the trigger and panel
     // outside that row so X cannot move the target between pointerdown and click.
     const inlineReply = editor.closest('[data-testid="inline_reply_offscreen"]');
     if (inlineReply && inlineReply.querySelectorAll('[contenteditable="true"]').length === 1) {
       if (inlineReply.nextElementSibling !== host) inlineReply.after(host);
+      let action = CSS.supports("position-anchor: --reply") &&
+        inlineReply.querySelector('[data-testid="tweetButtonInline"]');
+      while (action && action !== inlineReply) {
+        const row = action.parentElement;
+        const style = getComputedStyle(row);
+        if (style.display.includes("flex") && style.flexDirection === "row" && row.children.length > 1) {
+          if (action.previousElementSibling !== slot) action.before(slot);
+          break;
+        }
+        action = row;
+      }
+      if (!action || action === inlineReply) slot.remove();
+      host.toggleAttribute("data-docked", slot.isConnected);
       const inset = editor.getBoundingClientRect().left - inlineReply.getBoundingClientRect().left;
       host.style.marginLeft = Math.max(0, inset) + "px";
       host.style.marginRight = "16px";
       return;
     }
+    slot.remove();
+    host.removeAttribute("data-docked");
     host.style.removeProperty("margin-left");
     host.style.removeProperty("margin-right");
     if (editor.matches('[data-testid^="tweetTextarea"]')) {
@@ -172,7 +217,12 @@ function startAngleTap(AngleContext, api) {
   }
   function mount(editor, source) {
     const host = document.createElement("div");
-    positionHost(host, editor);
+    const slot = document.createElement("span");
+    slot.setAttribute("aria-hidden", "true");
+    slot.style.cssText = "align-self:center;flex:none;height:30px;margin-inline-end:8px;pointer-events:none";
+    slot.style.anchorName = "--angletap-" + ++launcherId;
+    host.style.positionAnchor = slot.style.anchorName;
+    positionHost(host, editor, slot);
     const shadow = host.attachShadow({ mode: "closed" });
     make("style", styles, shadow);
     const state = {
@@ -191,7 +241,10 @@ function startAngleTap(AngleContext, api) {
     trigger.setAttribute("aria-label", trigger.title);
     trigger.setAttribute("aria-expanded", "false");
     make("span", "", trigger, "brand").setAttribute("aria-hidden", "true");
-    state.setIconOnly = (value) => trigger.classList.toggle("compact", value);
+    state.setIconOnly = (value) => {
+      trigger.classList.toggle("compact", value);
+      slot.style.width = value ? "30px" : "115px";
+    };
     state.setIconOnly(iconOnly);
     const panel = make("section", "", shadow, "panel");
     panel.hidden = true;
@@ -425,7 +478,10 @@ function startAngleTap(AngleContext, api) {
         endDictation(errorText("micDevice"));
       }
     }
-    state.dispose = () => endDictation();
+    state.dispose = () => {
+      slot.remove();
+      endDictation();
+    };
     function showLoading(active) {
       progress.hidden = !active;
       progress.textContent = active ? tr("Gerando ideias…", "Generating ideas…") : "";
@@ -460,6 +516,8 @@ function startAngleTap(AngleContext, api) {
       }
     }
     async function toggle(open) {
+      host.toggleAttribute("data-open", open);
+      slot.hidden = open;
       panel.hidden = !open;
       trigger.hidden = open;
       trigger.setAttribute("aria-expanded", String(open));
@@ -538,8 +596,9 @@ function startAngleTap(AngleContext, api) {
       }
       status.textContent = "";
     }
+    let inserting = false;
     function use(value, restoring) {
-      if (value == null || !editor.isConnected) return;
+      if (inserting || value == null || !editor.isConnected) return;
       const now = raw(editor);
       const expected = state.inserted ?? untouched;
       if (now !== expected) {
@@ -553,15 +612,24 @@ function startAngleTap(AngleContext, api) {
       }
       apply(value, restoring);
     }
-    function apply(value, restoring) {
+    async function apply(value, restoring) {
+      if (inserting) return;
       confirm.hidden = true;
       pending = null;
       const before = raw(editor);
       if (!restoring && (state.saved === null || before !== state.inserted)) state.saved = before;
-      if (
-        editor.querySelector('[contenteditable="false"],img,a[href]') ||
-        !replaceText(editor, value)
-      ) {
+      inserting = true;
+      let applied;
+      try {
+        applied = !editor.querySelector('[contenteditable="false"],img,a[href]') &&
+          await replaceText(editor, value);
+      } catch {
+        applied = false;
+      } finally {
+        inserting = false;
+      }
+      if (!editor.isConnected || !host.isConnected) return;
+      if (!applied) {
         status.textContent = tr(
           "Este editor requer inserção manual. Selecione e copie o texto abaixo.",
           "This editor needs manual insertion. Select and copy the text below.",
@@ -598,7 +666,7 @@ function startAngleTap(AngleContext, api) {
     });
     updatePreview();
     state.update = (next) => {
-      positionHost(host, editor);
+      positionHost(host, editor, slot);
       const authorChanged = state.source.author !== next.author;
       state.source = next;
       panel.setAttribute("aria-label", "AngleTap · " + label[next.mode]);

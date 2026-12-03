@@ -31,16 +31,15 @@
       const choices = () => shadow.querySelectorAll(".choice");
       check(choices().length === 3, "Missing initial angles");
       const before = editor().innerText;
+      const idea = (choice) => choice.lastChild.textContent;
       choices()[0].click();
-      check(
-        editor()
-          .innerText.toLowerCase()
-          .includes(mode === "comment" ? "detalhe" : "post-quantum"),
-        "First insert " + mode + ": " + editor().innerText,
-      );
+      await wait(1);
+      check(editor().innerText === idea(choices()[0]), "First insert exactly once: " + mode);
       choices()[1].click();
-      check(editor().innerText.includes(mode === "comment" ? "momento" : "group"), "Swap");
+      await wait(1);
+      check(editor().innerText === idea(choices()[1]), "Swap exactly once: " + mode);
       btn(shadow, ".foot button").click();
+      await wait(1);
       check(
         (editor().innerHTML === "<br>" ? "" : editor().innerText) === before,
         "Restore " +
@@ -66,6 +65,7 @@
       const confirm = shadow.querySelector(".panel > div:last-child");
       check(!confirm.hidden && editor().innerText.includes("Minha edição"), "Late edit protected");
       confirm.querySelector("button").click();
+      await wait(1);
       btn(shadow, ".foot button").click();
       check(editor().innerText.includes("Minha edição"), "Late edit recovered");
       const send = mock.runtime.sendMessage;
@@ -145,15 +145,17 @@
       '<div style="display:flex;align-items:center;padding:0 16px 0 48px">' +
       '<div style="display:flex;flex:1"><div data-testid="tweetTextarea_0_label" style="flex:1">' +
       '<div contenteditable="true" data-testid="tweetTextarea_0">Draft</div></div></div>' +
-      '<button disabled>Reply</button></div></div>';
+      '<button data-testid="tweetButtonInline" disabled>Reply</button></div></div>';
     const inlineReply = surface.querySelector('[data-testid="inline_reply_offscreen"]');
     function expandNativeReply() {
       if (inlineReply.querySelector('[data-testid="toolBar"]')) return;
       const row = inlineReply.firstElementChild;
       row.style.display = "block";
-      row.lastElementChild.remove();
+      const reply = row.lastElementChild;
       const toolbar = document.createElement("div");
       toolbar.dataset.testid = "toolBar";
+      toolbar.style.cssText = "display:flex;justify-content:flex-end;align-items:center";
+      toolbar.append(document.createElement("span"), reply);
       row.append(toolbar);
     }
     inlineReply.addEventListener("pointerdown", expandNativeReply, true);
@@ -162,15 +164,22 @@
     const inline = current();
     const trigger = btn(inline, ".trigger");
     const beforeRequests = requests.length;
-    const left = () => trigger.getBoundingClientRect().left;
-    const compactLeft = left();
+    function checkPlacement() {
+      trigger.scrollIntoView({ block: "center" });
+      const rect = trigger.getBoundingClientRect();
+      const reply = inlineReply.querySelector('[data-testid="tweetButtonInline"]').getBoundingClientRect();
+      check(rect.height === 30 && Math.abs(reply.left - rect.right - 8) < 2, "Launcher gap or height: " + [rect.right, reply.left, rect.height]);
+      check(Math.abs(rect.top + rect.height / 2 - reply.top - reply.height / 2) < 2, "Launcher vertical alignment");
+      check(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2) === inline.host, "Launcher hit target");
+    }
+    checkPlacement();
     trigger.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, composed: true }));
     trigger.click();
     await wait();
     check(!inlineReply.querySelector('[data-testid="toolBar"]'), "First press activated X instead of AngleTap");
     check(!btn(inline, ".panel").hidden && inline.querySelectorAll(".choice").length === 3, "First click did not open ideas");
     check(requests.length === beforeRequests + 1 && requests.at(-1).post === "Edited Cloudflare post", "First click request");
-    check(Math.abs(compactLeft - editor().getBoundingClientRect().left) < 2, "Compact trigger misaligned");
+    check(btn(inline, ".panel").getBoundingClientRect().width > 260, "Panel width");
     btn(inline, ".choice").click();
     await wait();
     check(inlineReply.querySelector('[data-testid="toolBar"]') && editor().innerText.toLowerCase().includes("post-quantum"), "Insert into expanding X editor");
@@ -179,12 +188,49 @@
     btn(inline, ".reference").click();
     check(!btn(inline, ".source").hidden, "Source disclosure");
     btn(inline, ".tools button:last-child").click();
-    check(Math.abs(left() - compactLeft) < 2, "Trigger moved on expansion");
+    checkPlacement();
     onPreferenceChange({ iconOnly: { newValue: true } }, "local");
+    checkPlacement();
     check(trigger.classList.contains("compact") && trigger.offsetWidth <= 40 && trigger.getAttribute("aria-label"), "Compact launcher");
     trigger.click();
     check(!btn(inline, ".panel").hidden, "Icon-only launcher did not reopen panel");
     check(requests.length === beforeRequests + 1, "Expansion repeated generation");
+    // A model-backed X editor owns its paste transaction and commits on a later tick.
+    scenario.value = "reply";
+    render();
+    const controlled = editor();
+    controlled.innerHTML = '<div data-block="true"><br></div>';
+    let pastes = 0;
+    controlled.addEventListener("paste", (event) => {
+      event.preventDefault();
+      pastes++;
+      const range = getSelection().getRangeAt(0).cloneRange();
+      const text = event.clipboardData.getData("text/plain");
+      setTimeout(() => {
+        range.deleteContents();
+        const block = document.createElement("div");
+        block.dataset.block = "true";
+        block.textContent = text;
+        range.insertNode(block);
+      }, 0);
+    });
+    await wait();
+    const modelPanel = current();
+    btn(modelPanel, ".trigger").click();
+    await wait();
+    const [first, second] = modelPanel.querySelectorAll(".choice");
+    first.click();
+    first.click();
+    await wait(15);
+    first.click();
+    await wait(15);
+    check(pastes === 1 && controlled.textContent === first.lastChild.textContent, "Duplicate draft insertion");
+    second.click();
+    await wait(15);
+    check(pastes === 2 && controlled.textContent === second.lastChild.textContent, "Draft replacement");
+    btn(modelPanel, ".foot button").click();
+    await wait(15);
+    check(!controlled.textContent, "Restore originally empty draft");
     result.dataset.qa = "PASS";
     result.textContent = "PASS";
   } catch (e) {
