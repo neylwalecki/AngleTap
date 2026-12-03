@@ -16,6 +16,12 @@ const copy = {
     "Sua voz e exemplos de comentários que você escreveria (opcional)",
     "Your voice and examples of comments you would write (optional)",
   ),
+  instructionsTitle: tr("Instruções do AngleTap", "AngleTap instructions"),
+  instructionsHint: tr("Defina como o AngleTap sugere comentários. Você pode escrever em português ou em inglês.", "Choose how AngleTap suggests comments. You can write in English or Portuguese."),
+  editInstructions: tr("Editar", "Edit"),
+  saveInstructions: tr("Salvar instruções", "Save instructions"),
+  cancelInstructions: tr("Cancelar", "Cancel"),
+  resetInstructions: tr("Restaurar padrão", "Restore default"),
   privacy: tr("Dados usados a cada pedido", "Data used for each request"),
   privacyText: tr(
     "Quando você pede ideias, o AngleTap envia à sua conta de API da OpenAI o post, seu rascunho, sua orientação, os exemplos de voz e as opções da rodada anterior. O ditado envia a gravação para transcrever. A API pode cobrar pelo uso. As preferências ficam neste navegador.",
@@ -35,8 +41,65 @@ const copy = {
 Object.entries(copy).forEach(([id, value]) => {
   $(id).textContent = value;
 });
+let savedInstructions;
+const instructionsText = $("instructionsText");
+function displayInstructions(editing = false) {
+  const custom = savedInstructions !== commentInstructions;
+  instructionsText.value = savedInstructions;
+  instructionsText.readOnly = !editing;
+  $("instructionsMode").textContent = custom ? tr("Personalizado", "Custom") : tr("Padrão", "Default");
+  $("editInstructions").disabled = false;
+  $("editInstructions").hidden = editing;
+  $("saveInstructions").hidden = !editing;
+  $("cancelInstructions").hidden = !editing;
+  $("resetInstructions").hidden = !custom && !editing;
+}
+$("editInstructions").onclick = () => {
+  displayInstructions(true);
+  $("instructionsStatus").textContent = "";
+  instructionsText.focus();
+};
+$("cancelInstructions").onclick = () => {
+  displayInstructions();
+  $("instructionsStatus").textContent = "";
+  $("editInstructions").focus();
+};
+$("resetInstructions").onclick = () => {
+  displayInstructions(true);
+  instructionsText.value = commentInstructions;
+  $("instructionsStatus").textContent = tr("Salve para aplicar o padrão.", "Save to apply the default.");
+  $("saveInstructions").focus();
+};
+async function saveEditorialInstructions() {
+  const next = instructionsText.value.trim();
+  if (!next) {
+    $("instructionsStatus").textContent = tr("Escreva uma instrução ou restaure o padrão.", "Enter instructions or restore the default.");
+    instructionsText.focus();
+    return false;
+  }
+  const actions = [$("saveInstructions"), $("cancelInstructions"), $("resetInstructions")];
+  actions.forEach(button => button.disabled = true);
+  instructionsText.readOnly = true;
+  try {
+    if (next === commentInstructions) await chrome.storage.local.remove("editorialInstructions");
+    else await chrome.storage.local.set({ editorialInstructions: next });
+    savedInstructions = next;
+    displayInstructions();
+    $("instructionsStatus").textContent = tr("Salvo para a próxima rodada.", "Saved for the next round.");
+    $("editInstructions").focus();
+    return true;
+  } catch {
+    instructionsText.readOnly = false;
+    $("instructionsStatus").textContent = tr("Não foi possível salvar. Tente novamente.", "Could not save. Try again.");
+  } finally {
+    actions.forEach(button => button.disabled = false);
+  }
+}
+$("saveInstructions").onclick = saveEditorialInstructions;
 async function loadPrefs() {
-  const prefs = await chrome.storage.local.get(defaults);
+  const prefs = await chrome.storage.local.get({ ...defaults, editorialInstructions: "" });
+  savedInstructions = prefs.editorialInstructions || commentInstructions;
+  displayInstructions();
   $("photos").value = prefs.image ? (prefs.allPhotos ? "all" : "first") : "off";
   $("language").value = prefs.language;
   $("voice").value = prefs.voice;
@@ -44,6 +107,7 @@ async function loadPrefs() {
 }
 $("prefs").addEventListener("submit", async (e) => {
   e.preventDefault();
+  if (!$("saveInstructions").hidden && ($("saveInstructions").disabled || !(await saveEditorialInstructions()))) return;
   await chrome.storage.local.set({
     iconOnly: $("iconOnly").checked,
     language: $("language").value,

@@ -163,3 +163,8 @@ code {
 .key-row { display:flex;align-items:center;flex-wrap:wrap;gap:8px }
 #openKeys { color:var(--focus) }
 #secret { flex:1 1 180px;min-width:0;padding:8px 12px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:9px }
+
+.instructions { margin: 12px 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px; }
+.instructions summary { cursor: pointer; font-weight: 600; }
+.instructions summary small { color: var(--soft); font-weight: 400; margin-inline-start: 6px; }
+.instruction-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }

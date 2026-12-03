@@ -25,6 +25,7 @@ The UI follows the browser language (Brazilian Portuguese or English). On macOS,
 - **Refine.** Type a direction in either language. For example, “quero duas sobre quem assinou”. Leave the number on Auto to follow that direction, or choose 1, 2 or 3. Generate another set. Your existing editor text stays in place until you pick a suggestion.
 - **Dictate.** Choose **Dictate** in the post panel, speak, and press **Finish** to transcribe. The recording ends automatically at 45 seconds. Review the transcript in the direction box, then request the next set. Cancel before sending to discard the take. On first use, Chrome can ask for microphone access beside the post. Grant access to AngleTap to continue, or cancel with × in the direction field.
 - **Insert or undo.** Click a suggestion to insert it at the cursor in your draft. Select a passage first to replace just that passage. Click another suggestion to combine ideas. **Undo last insertion** removes the most recent addition and restores any text it replaced. For editors containing embedded mentions or media, it offers text to copy. You publish with the platform's normal button.
+- **AngleTap instructions.** Expand this section below **Your voice** in Settings to view or edit the editorial prompt. Save to apply it to the next request, including in an open editor. Choose **Restore default** and save to follow the built-in instructions again.
 - **Voice.** Save a short style preference and a few examples you choose. They apply to future requests and are editable in Settings.
 
 ## Data and API usage

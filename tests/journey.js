@@ -326,6 +326,7 @@
     await wait(1);
     check(opened === 3 && recorderStarts === 2, "Repeated permission after grant");
     cancel.click();
+    await checkPromptJourney();
     result.dataset.qa = "PASS";
     result.textContent = "PASS";
   } catch (e) {

@@ -3,7 +3,9 @@ const assert = require("node:assert/strict");
 const vm = require("node:vm");
 const fs = require("node:fs");
 const path = require("node:path");
-const source = fs.readFileSync(path.join(__dirname, "../extension/openai.js"), "utf8");
+const source = ["instructions.js", "openai.js"].map(name =>
+  fs.readFileSync(path.join(__dirname, "../extension", name), "utf8")
+).join("\n");
 
 function provider(response, status = 200) {
   const calls = [];

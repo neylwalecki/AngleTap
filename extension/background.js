@@ -1,4 +1,4 @@
-importScripts("credentials.js", "openai.js");
+importScripts("credentials.js", "instructions.js", "openai.js");
 const extensionUrl = (path) => chrome.runtime.getURL(path);
 function site(url) {
   try {
@@ -48,6 +48,7 @@ async function handle(msg, sender) {
   const prefs = await chrome.storage.local.get({
     agreed: false,
     voice: "",
+    editorialInstructions: "",
     comments: false,
     image: false,
     allPhotos: false,
@@ -60,6 +61,7 @@ async function handle(msg, sender) {
     return generateIdeas({
       ...msg,
       voice: prefs.voice,
+      editorialInstructions: prefs.editorialInstructions,
       comments: prefs.comments ? msg.comments : "",
       image: "",
       images: prefs.image ? (prefs.allPhotos ? images : images.slice(0, 1)) : [],

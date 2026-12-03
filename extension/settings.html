@@ -39,6 +39,18 @@
       <label
         ><span id="voicelabel"></span><textarea id="voice" rows="3" maxlength="1500"></textarea>
       </label>
+      <details class="instructions">
+        <summary><span id="instructionsTitle"></span> <small id="instructionsMode"></small></summary>
+        <p id="instructionsHint"></p>
+        <textarea id="instructionsText" rows="9" readonly aria-labelledby="instructionsTitle" aria-describedby="instructionsHint"></textarea>
+        <div class="instruction-actions">
+          <button id="editInstructions" type="button" class="secondary" disabled></button>
+          <button id="saveInstructions" type="button" hidden></button>
+          <button id="cancelInstructions" type="button" class="secondary" hidden></button>
+          <button id="resetInstructions" type="button" class="secondary" hidden></button>
+        </div>
+        <span id="instructionsStatus" role="status"></span>
+      </details>
       <label class="appearance">
         <img src="brand/icon-32.png" alt="" width="24" height="24" />
         <span id="compactLabel"></span><input type="checkbox" id="iconOnly" />
@@ -56,5 +68,6 @@
     </form>
   </main>
   <script src="strings.js"></script>
+  <script src="instructions.js"></script>
   <script src="settings.js"></script>
 </html>
