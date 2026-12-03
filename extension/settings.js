@@ -27,6 +27,11 @@ const copy = {
     "Quando você pede ideias, o AngleTap envia à sua conta de API da OpenAI o post, seu rascunho, sua orientação, os exemplos de voz e as opções da rodada anterior. O ditado envia a gravação para transcrever. A API pode cobrar pelo uso. As preferências ficam neste navegador.",
     "When you ask for ideas, AngleTap sends the post, draft, direction, voice examples and previous options to your OpenAI API account. Dictation sends the recording for transcription. API usage may incur charges. Preferences stay in this browser.",
   ),
+  webLabel: tr("Pesquisar na web", "Search the web"),
+  webAsk: tr("Só quando eu pedir", "Only when I ask"),
+  webAuto: tr("Quando ajudar", "When helpful"),
+  webNever: tr("Nunca", "Never"),
+  webHint: tr("Para pedir, escreva ou dite “pesquise sobre…”. A busca usa o post, as fotos permitidas e sua orientação. A OpenAI pode cobrar pela pesquisa.", "Type or dictate “search for…” to request a lookup. Search uses the post, permitted photos and your direction. OpenAI may charge for web searches."),
   imageLabel: tr("Fotos públicas do post enviadas à OpenAI", "Public post photos sent to OpenAI"),
   noPhotos: tr("Nenhuma", "None"),
   firstPhoto: tr("Primeira foto compatível", "First supported photo"),
@@ -100,6 +105,7 @@ async function loadPrefs() {
   const prefs = await chrome.storage.local.get({ ...defaults, editorialInstructions: "" });
   savedInstructions = prefs.editorialInstructions || commentInstructions;
   displayInstructions();
+  $("webSearch").value = prefs.webSearch;
   $("photos").value = prefs.image ? (prefs.allPhotos ? "all" : "first") : "off";
   $("language").value = prefs.language;
   $("voice").value = prefs.voice;
@@ -111,6 +117,7 @@ $("prefs").addEventListener("submit", async (e) => {
   await chrome.storage.local.set({
     iconOnly: $("iconOnly").checked,
     language: $("language").value,
+    webSearch: $("webSearch").value,
     voice: $("voice").value.trim(),
     comments: $("comments").checked,
     image: $("photos").value !== "off",

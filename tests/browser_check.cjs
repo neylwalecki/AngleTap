@@ -19,7 +19,7 @@ try {
   fs.writeFileSync(settings, fs.readFileSync(settings, "utf8").replace('<script src="settings.js">',
     `<script>Object.assign(chrome, parent.promptFixture); window.fetch = parent.promptFixture.fetch;
       function importScripts() {} async function profileKey() { return "fixture"; }</script>
-     <script src="openai.js"></script><script src="background.js"></script><script src="settings.js">`));
+     <script src="search-policy.js"></script><script src="openai.js"></script><script src="background.js"></script><script src="settings.js">`));
   const observer = `<script>const shadows=[];const attach=Element.prototype.attachShadow;
     Element.prototype.attachShadow=function(init){const root=attach.call(this,init);shadows.push(root);return root;};</script>`;
   const html = fs.readFileSync(path.join(__dirname, "demo.html"), "utf8")
@@ -33,7 +33,7 @@ try {
     { encoding: "utf8", timeout: 70000 });
   if (run.error) throw run.error;
   if (!run.stdout.includes('data-qa="PASS"')) throw Error("Chrome journey failed: " + (run.stdout.split('id="result"')[1] || run.stderr).slice(0, 380));
-  console.log("PASS: X and LinkedIn editors, refinement, dictation states, media, insertion, undo and saved/restored prompts in the next request.");
+  console.log("PASS: X and LinkedIn editors, refinement, dictation states, media, insertion, undo and saved prompts, web citations and reuse on a shorter rewrite.");
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
 }

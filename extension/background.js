@@ -1,4 +1,4 @@
-importScripts("credentials.js", "instructions.js", "openai.js");
+importScripts("credentials.js", "instructions.js", "search-policy.js", "openai.js");
 const extensionUrl = (path) => chrome.runtime.getURL(path);
 function site(url) {
   try {
@@ -47,6 +47,7 @@ async function handle(msg, sender) {
   }
   const prefs = await chrome.storage.local.get({
     agreed: false,
+    webSearch: "ask",
     voice: "",
     editorialInstructions: "",
     comments: false,
@@ -54,17 +55,24 @@ async function handle(msg, sender) {
     allPhotos: false,
   });
   if (!prefs.agreed) return { error: "consent" };
-  if (fromSite && msg.op === "generate") {
+  if (fromSite && ["generate", "research"].includes(msg.op)) {
     const images = Array.isArray(msg.images) ? msg.images : [msg.image].filter(Boolean);
     const key = await profileKey();
     if (!key) return { error: "key" };
+    const permittedImages = prefs.image ? (prefs.allPhotos ? images : images.slice(0, 1)) : [];
+    if (msg.op === "research") {
+      const plan = webSearchPlan(prefs.webSearch, msg.direction, false, msg.previous);
+      if (!plan) return {};
+      return researchPost(msg, permittedImages, plan, key);
+    }
     return generateIdeas({
       ...msg,
       voice: prefs.voice,
       editorialInstructions: prefs.editorialInstructions,
       comments: prefs.comments ? msg.comments : "",
       image: "",
-      images: prefs.image ? (prefs.allPhotos ? images : images.slice(0, 1)) : [],
+      images: permittedImages,
+      research: prefs.webSearch === "never" ? null : msg.research,
     }, key);
   }
   if (fromSite && msg.op === "prepareMicAccess") {

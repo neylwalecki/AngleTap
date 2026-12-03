@@ -2,6 +2,7 @@
 async function checkPromptJourney() {
   const saved = { agreed: true, voice: "Humor seco." };
   const requests = [];
+  const citation = { type: "url_citation", start_index: 12, title: "Television Academy", url: "https://interviews.televisionacademy.com/shows/3rd-rock-from-the-sun" };
   window.promptFixture = {
     storage: { local: {
       async get(defaults) { return { ...defaults, ...saved }; },
@@ -18,7 +19,12 @@ async function checkPromptJourney() {
     async fetch(url, init) {
       const body = JSON.parse(init.body);
       requests.push(body);
-      const options = [1, 2, 3].map(n => ({ label: "Test", text: "Option " + n }));
+      if (body.tools) return Response.json({ status: "completed", output: [
+        { type: "web_search_call", status: "completed" },
+        { type: "message", content: [{ type: "output_text", text: "The sitcom follows aliens living as humans in Ohio.", annotations: [citation] }] },
+      ] });
+      const withSources = Boolean(JSON.parse(body.input[0].content[0].text).research);
+      const options = [1, 2, 3].map(n => ({ label: "Test", text: "Option " + n, ...(withSources ? { sourceIds: [0] } : {}) }));
       return Response.json({ status: "completed", output: [{ content: [
         { type: "output_text", text: JSON.stringify({ options }) },
       ] }] });
@@ -43,7 +49,7 @@ async function checkPromptJourney() {
   await new Promise(resolve => setTimeout(resolve, 220));
   const panel = shadows.findLast(s => s.host.isConnected);
   const previousSend = mock.runtime.sendMessage;
-  mock.runtime.sendMessage = async msg => msg.op === "generate"
+  mock.runtime.sendMessage = async msg => ["generate", "research"].includes(msg.op)
     ? frame.contentWindow.handle(msg, { url: "https://x.com/example/status/123", frameId: 0, tab: { id: 1 } })
     : previousSend(msg);
   async function round(selector) {
@@ -75,6 +81,37 @@ async function checkPromptJourney() {
   const restored = await round(".primary");
   check(restored.instructions.includes(standard) && !restored.instructions.includes(custom), "Restored prompt missing from next request");
   check(!("editorialInstructions" in saved) && saved.voice === "Humor seco.", "Restore changed other preferences or pinned the default");
+  check(control("webSearch").value === "ask", "Default lookup policy");
+  const source = panel.querySelector("textarea[maxlength='6000']");
+  source.value = "they walk among us";
+  const direction = panel.querySelector("textarea[maxlength='1000']");
+  direction.value = "Pesquise sobre 3rd Rock from the Sun. Este perfil fala de UAPs. A foto dos alienígenas é a piada.";
+  const before = requests.length;
+  panel.querySelector(".primary").click();
+  await new Promise(resolve => setTimeout(resolve, 20));
+  const researched = requests.slice(before);
+  check(researched.length === 2 && researched[0].tool_choice === "required" && !researched[1].tools, "Expected one search then one generation");
+  const contextOf = request => JSON.parse(request.input[0].content[0].text);
+  check(contextOf(researched[0]).post === "they walk among us" && !("draft" in contextOf(researched[0])), "Search scope");
+  const citationLink = panel.querySelector(".sources a");
+  check(citationLink?.href === citation.url && !citationLink.closest("button"), "Clickable source outside draft action");
+  direction.value = "Deixa mais curto";
+  const shorter = await round(".primary");
+  check(!shorter.tools && contextOf(shorter).research.originalDirection.includes("UAPs") && contextOf(shorter).research.brief.includes("Ohio"), "Lost contextual research during rewrite");
+  const editor = surface.querySelector("[contenteditable]");
+  editor.focus();
+  getSelection().collapse(editor, editor.childNodes.length);
+  panel.querySelector(".choice").click();
+  await new Promise(resolve => setTimeout(resolve, 50));
+  const draft = surface.querySelector("[contenteditable]").textContent;
+  check(draft.includes("Option 1") && !draft.includes("televisionacademy"), "Source leaked into draft");
+  source.value = "Another post";
+  check(!contextOf(await round(".primary")).research, "Research leaked to another reference");
+  control("webSearch").value = "never";
+  control("prefs").requestSubmit();
+  await Promise.resolve();
+  direction.value = "Pesquise sobre a série";
+  check(!contextOf(await round(".primary")).research && saved.webSearch === "never", "Disabled search reached provider");
   mock.runtime.sendMessage = previousSend;
   frame.remove();
   delete window.promptFixture;

@@ -8,8 +8,10 @@ const defaults = {
   image: false,
   allPhotos: false,
   agreed: false,
+  webSearch: "ask",
 };
 const errors = {
+  research: tr("A pesquisa não trouxe fontes verificáveis. Tente reformular o pedido.", "The search returned no verifiable sources. Try rephrasing the request."),
   keyFormat: tr("Confira o formato da chave de API.", "Check the API key format."),
   host: tr("Recarregue a extensão e tente novamente.", "Reload the extension and try again."),
   key: tr("Cole sua chave da OpenAI nas Preferências.", "Enter your OpenAI API key in Settings."),

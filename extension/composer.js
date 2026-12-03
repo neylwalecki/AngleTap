@@ -67,7 +67,8 @@ function startAngleTap(AngleContext, api) {
     .options:empty,.status:empty,.foot:not(:has(button:not([hidden]))){display:none}
     .choice{display:block;width:100%;text-align:start;white-space:pre-wrap;overflow-wrap:anywhere;
       padding:9px 14px 10px;border:1px solid transparent;border-radius:11px;background:var(--peach);color:var(--card-ink);line-height:1.4;font-size:15px}
-    .choice:nth-child(3n+2){background:var(--rose)} .choice:nth-child(3n){background:var(--cream)}
+    .idea:nth-child(3n+2) .choice{background:var(--rose)} .idea:nth-child(3n) .choice{background:var(--cream)}
+    .sources{margin:3px 10px 8px;color:var(--soft);font-size:12px;overflow-wrap:anywhere}.sources a{color:inherit;text-decoration:underline}
     .choice b{display:block;font-size:12px;font-weight:700;margin-bottom:3px}
     .choice:hover:not(:disabled){border-color:color-mix(in srgb,var(--card-ink) 35%,transparent)}
     .compose{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;border:1px solid var(--line);border-radius:10px;overflow:hidden}
@@ -613,9 +614,9 @@ function startAngleTap(AngleContext, api) {
       slot.remove();
       endDictation();
     };
-    function showLoading(active) {
+    function showLoading(active, searching = false) {
       progress.hidden = !active;
-      progress.textContent = active ? tr("Gerando ideias…", "Generating ideas…") : "";
+      progress.textContent = searching ? tr("Pesquisando contexto…", "Researching context…") : active ? tr("Gerando ideias…", "Generating ideas…") : "";
       opts.setAttribute("aria-busy", String(active));
       generateButton.toggleAttribute("data-loading", active);
       generateButton.disabled = active || Boolean(session);
@@ -639,6 +640,8 @@ function startAngleTap(AngleContext, api) {
     }
     sourceInput.addEventListener("input", updatePreview);
     let photoPrefs;
+    let researchCache;
+    let previousScope;
     function photosForRequest() {
       const images = state.source.images || [];
       return useImage.checked && !useImage.disabled
@@ -666,6 +669,10 @@ function startAngleTap(AngleContext, api) {
       const prefs = { ...photoPrefs };
       for (const field of ["image", "allPhotos", "comments"]) {
         if (changes[field]) prefs[field] = changes[field].newValue === true;
+      }
+      if (changes.webSearch) {
+        prefs.webSearch = changes.webSearch.newValue || "ask";
+        if (prefs.webSearch === "never") researchCache = null;
       }
       refreshFlags(prefs);
     };
@@ -710,13 +717,17 @@ function startAngleTap(AngleContext, api) {
       }
       const snapshot = raw(editor);
       const version = ++state.version;
-      const prev = state.previous.map((p) => p.text).join("\n");
+      const author = sourceInput.value.trim() === state.source.post ? state.source.author : "";
+      const images = photosForRequest();
+      const scope = JSON.stringify([state.route, state.source.key, author, sourceInput.value, images]);
+      const prev = previousScope === scope ? state.previous.map(p => p.text).join("\n") : "";
       const request = {
         op: "generate",
         mode: state.source.mode,
         post: sourceInput.value,
+        author,
         ui: pt ? "pt-BR" : "en",
-        images: photosForRequest(),
+        images,
         comments: useComments.checked && !useComments.disabled ? state.source.comments : "",
         language:
           language.value === "auto" && sourceInput.value === state.source.post
@@ -730,24 +741,52 @@ function startAngleTap(AngleContext, api) {
       busy = true;
       showLoading(true);
       status.textContent = "";
-      const result = await send(request);
+      if (researchCache?.scope !== scope || photoPrefs?.webSearch === "never") researchCache = null;
+      const plan = webSearchPlan(photoPrefs?.webSearch, request.direction, Boolean(researchCache), prev);
+      let result;
+      if (plan && researchCache?.direction !== request.direction) {
+        showLoading(true, true);
+        const lookup = await send({ op: "research", author: request.author, post: request.post,
+          images: request.images, direction: request.direction, previous: Boolean(prev) });
+        if (lookup.error) result = lookup;
+        if (lookup.research && photoPrefs?.webSearch !== "never") {
+          researchCache = { scope, direction: request.direction, research: lookup.research };
+        }
+      }
+      if (!result && state.version === version && host.isConnected && editor.isConnected) {
+        showLoading(true);
+        result = await send({ ...request, research: researchCache?.research });
+      }
       scan();
       busy = false;
       showLoading(false);
       if (state.version !== version || !host.isConnected || !editor.isConnected) return;
-      if (result.error || !Array.isArray(result.options)) {
-        status.textContent = errorText(result.error);
+      if (!result || result.error || !Array.isArray(result.options)) {
+        status.textContent = errorText(result?.error);
         return;
       }
+      previousScope = scope;
       state.previous = result.options;
       opts.replaceChildren();
       for (const option of result.options) {
-        const choice = button(opts, "", (event) => {
+        const group = make("div", "", opts, "idea");
+        const choice = button(group, "", (event) => {
           if (event.detail < 2) apply(option.text);
         }, "choice");
         choice.title = tr("Inserir no cursor ou substituir a seleção", "Insert at cursor or replace selection");
         make("b", option.label, choice);
         choice.append(option.text);
+        if (option.sources?.length) {
+          const links = make("div", tr("Fontes · ", "Sources · "), group, "sources");
+          for (const source of option.sources) {
+            if (links.childElementCount) links.append(" · ");
+            const link = make("a", new URL(source.url).hostname, links);
+            link.href = source.url;
+            link.title = source.title;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+          }
+        }
       }
       status.textContent = "";
     }
@@ -918,7 +957,7 @@ function startAngleTap(AngleContext, api) {
   }
   let appearanceChanged = false;
   api.storage.onChanged.addListener((changes, area) => {
-    if (area === "local" && (changes.image || changes.allPhotos || changes.comments)) {
+    if (area === "local" && (changes.image || changes.allPhotos || changes.comments || changes.webSearch)) {
       for (const state of states.values()) state.mediaPreferencesChanged(changes);
     }
     if (area === "local" && changes.iconOnly) {

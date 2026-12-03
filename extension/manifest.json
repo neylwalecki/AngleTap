@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "AngleTap",
   "description": "Find your angle when replying on X or LinkedIn. Draft, refine by voice or text, and choose what to say.",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "minimum_chrome_version": "116",
   "permissions": ["storage", "offscreen", "sidePanel"],
   "host_permissions": ["https://api.openai.com/*"],
@@ -12,7 +12,7 @@
   "content_scripts": [
     {
       "matches": ["https://x.com/*", "https://www.linkedin.com/*"],
-      "js": ["strings.js", "context.js", "composer.js", "start.js"],
+      "js": ["strings.js", "search-policy.js", "context.js", "composer.js", "start.js"],
       "run_at": "document_idle"
     }
   ],

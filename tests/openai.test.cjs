@@ -69,3 +69,24 @@ test("provider failures return a user-facing code and never echo provider detail
     assert.equal(JSON.stringify(result), JSON.stringify({ error: code }));
   }
 });
+
+test("search trusts provider citations, requires a completed lookup, and respects photo privacy", async () => {
+  const webCall = { type: "web_search_call", status: "completed" };
+  const url = "https://example.org/series";
+  const data = { status: "completed", output: [webCall, { content: [{ type: "output_text", text: "Series premise.\nAn uncited imagined scene.", annotations: [
+    { type: "url_citation", start_index: 5, url, title: "Series guide" }, { type: "url_citation", url: "javascript:example" },
+  ] }] }] };
+  const { researchPost, calls } = provider(data);
+  const result = await researchPost({ post: "they walk among us", direction: "Pesquise sobre 3rd Rock", draft: "private" },
+    ["https://evil.example/photo", "https://pbs.twimg.com/media/allowed"], "required", key);
+  assert.equal(result.research.sources.length, 1);
+  assert.equal(result.research.brief, "Series premise.");
+  assert.equal(result.research.sources[0].url, url);
+  const request = JSON.parse(calls[0].body);
+  assert.equal(request.max_tool_calls, 1);
+  assert.equal(request.input[0].content.length, 2);
+  assert.ok(!calls[0].body.includes("private"));
+  const skipped = provider({ status: "completed", output: [] });
+  assert.equal((await skipped.researchPost(msg, [], "required", key)).error, "research");
+  assert.equal(Object.keys(await skipped.researchPost(msg, [], "auto", key)).length, 0);
+});
