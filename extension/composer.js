@@ -76,6 +76,18 @@ function startAngleTap(AngleContext, api) {
     return raw(editor).replace(/\n+$/, "") === value.replace(/\n+$/, "");
   }
   function positionHost(host, editor) {
+    // The compact X reply row expands on press. Keep the trigger and panel
+    // outside that row so X cannot move the target between pointerdown and click.
+    const inlineReply = editor.closest('[data-testid="inline_reply_offscreen"]');
+    if (inlineReply && inlineReply.querySelectorAll('[contenteditable="true"]').length === 1) {
+      if (inlineReply.nextElementSibling !== host) inlineReply.after(host);
+      const inset = editor.getBoundingClientRect().left - inlineReply.getBoundingClientRect().left;
+      host.style.marginLeft = Math.max(0, inset) + "px";
+      host.style.marginRight = "16px";
+      return;
+    }
+    host.style.removeProperty("margin-left");
+    host.style.removeProperty("margin-right");
     if (editor.matches('[data-testid^="tweetTextarea"]')) {
       // X clips the Draft.js writing area. Put AngleTap beside the native toolbar.
       let group = editor.parentElement;

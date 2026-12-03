@@ -139,6 +139,43 @@
       const choiceRect = option.getBoundingClientRect();
       check(document.elementFromPoint(choiceRect.x + 5, choiceRect.y + 5) === shadow.host, "Panel clipped");
     }
+    // X owns the compact reply row. A press inside it can expand the composer
+    // and replace the pressed element before the browser dispatches its click.
+    surface.innerHTML = post + '<div data-testid="inline_reply_offscreen">' +
+      '<div style="display:flex;align-items:center;padding:0 16px 0 48px">' +
+      '<div style="display:flex;flex:1"><div data-testid="tweetTextarea_0_label" style="flex:1">' +
+      '<div contenteditable="true" data-testid="tweetTextarea_0">Draft</div></div></div>' +
+      '<button disabled>Reply</button></div></div>';
+    const inlineReply = surface.querySelector('[data-testid="inline_reply_offscreen"]');
+    function expandNativeReply() {
+      if (inlineReply.querySelector('[data-testid="toolBar"]')) return;
+      const row = inlineReply.firstElementChild;
+      row.style.display = "block";
+      row.lastElementChild.remove();
+      const toolbar = document.createElement("div");
+      toolbar.dataset.testid = "toolBar";
+      row.append(toolbar);
+    }
+    inlineReply.addEventListener("pointerdown", expandNativeReply, true);
+    editor().addEventListener("focus", expandNativeReply);
+    await wait();
+    const inline = current();
+    const trigger = btn(inline, ".trigger");
+    const beforeRequests = requests.length;
+    const left = () => trigger.getBoundingClientRect().left;
+    const compactLeft = left();
+    trigger.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, composed: true }));
+    trigger.click();
+    await wait();
+    check(!inlineReply.querySelector('[data-testid="toolBar"]'), "First press activated X instead of AngleTap");
+    check(!btn(inline, ".panel").hidden && inline.querySelectorAll(".choice").length === 3, "First click did not open ideas");
+    check(requests.length === beforeRequests + 1 && requests.at(-1).post === "Edited Cloudflare post", "First click request");
+    check(Math.abs(compactLeft - editor().getBoundingClientRect().left) < 2, "Compact trigger misaligned");
+    btn(inline, ".choice").click();
+    await wait();
+    check(inlineReply.querySelector('[data-testid="toolBar"]') && editor().innerText.toLowerCase().includes("post-quantum"), "Insert into expanding X editor");
+    check(current() === inline && Math.abs(left() - compactLeft) < 2, "Trigger moved on expansion");
+    check(requests.length === beforeRequests + 1, "Expansion repeated generation");
     result.dataset.qa = "PASS";
     result.textContent = "PASS";
   } catch (e) {
