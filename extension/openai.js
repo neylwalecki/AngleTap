@@ -12,7 +12,7 @@ ready-to-post text for each idea. Honor an explicit numeric count. For auto,
 give three unless the direction asks for one or two. Numbers in the source
 do not determine the count. Keep each X option well below 280 characters.`;
 
-const languages = { en: "English", "pt-BR": "Brazilian Portuguese" };
+const languages = { en: "English", es: "Spanish", "pt-BR": "Brazilian Portuguese" };
 
 async function openAI(endpoint, body, key) {
   const headers = { Authorization: "Bearer " + key };
@@ -108,7 +108,7 @@ async function generateIdeas(msg, key) {
   if (![1, 2, 3, "auto"].includes(count)) return { error: "request" };
   const photos = [...new Set(msg.images.map(publicPhoto).filter(Boolean))];
   const language = Object.hasOwn(languages, msg.language) ? msg.language : "auto";
-  const ui = msg.ui === "pt-BR" ? "pt-BR" : "en";
+  const ui = Object.hasOwn(languages, msg.ui) ? msg.ui : "en";
   const context = { mode: msg.mode, count, language, ui };
   const limits = { post: 6000, draft: 2000, voice: 1500, comments: 2000, previous: 1500, direction: 1000 };
   for (const [field, limit] of Object.entries(limits)) {
@@ -128,7 +128,7 @@ async function generateIdeas(msg, key) {
   const labelLanguage = languages[ui];
   const languageRule = target
     ? `Write every comment in ${target}.`
-    : `Choose English or Brazilian Portuguese from the source post text or image alone. If its language is unclear or unsupported, use ${labelLanguage}.`;
+    : `Choose English, Spanish or Brazilian Portuguese from the source post text or image alone. If its language is unclear or unsupported, use ${labelLanguage}.`;
   const editorial = msg.editorialInstructions?.trim() || commentInstructions;
   const rules = [
     editorial,

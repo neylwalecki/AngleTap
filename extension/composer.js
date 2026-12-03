@@ -4,9 +4,9 @@ function startAngleTap(AngleContext, api) {
   let launcherId = 0;
   let lastFocused;
   const label = {
-    quote: tr("Citar no X", "Quote on X"),
-    reply: tr("Responder no X", "Reply on X"),
-    comment: tr("Comentar no LinkedIn", "Comment on LinkedIn"),
+    quote: t("quoteOnX"),
+    reply: t("replyOnX"),
+    comment: t("commentOnLinkedIn"),
   };
   let iconOnly = false;
   const initialAppearance = api.storage.local.get({ iconOnly: false });
@@ -294,7 +294,7 @@ function startAngleTap(AngleContext, api) {
     };
     states.set(editor, state);
     const trigger = button(shadow, "", () => toggle(true), "trigger");
-    trigger.title = tr("Abrir AngleTap", "Open AngleTap");
+    trigger.title = t("openAngleTap");
     trigger.setAttribute("aria-label", trigger.title);
     trigger.setAttribute("aria-expanded", "false");
     make("span", "", trigger, "brand").setAttribute("aria-hidden", "true");
@@ -311,7 +311,7 @@ function startAngleTap(AngleContext, api) {
     make("span", "", header, "brand").setAttribute("aria-hidden", "true");
     const summary = button(header, "", () => setSourceOpen(details.hidden), "reference");
     summary.setAttribute("aria-expanded", "false");
-    make("span", tr("Referência · ", "Source · "), summary, "ref-label");
+    make("span", t("source"), summary, "ref-label");
     const refValue = make("span", "", summary, "ref-value");
     const tools = make("div", "", header, "tools");
     function tool(name, path, action) {
@@ -324,11 +324,11 @@ function startAngleTap(AngleContext, api) {
         "</svg>";
     }
     tool(
-      tr("Preferências", "Settings"),
+      t("settings"),
       '<path d="m9.5 3 .7-1h3.6l.7 2.3 2 .9 2.2-.5 1.8 3-1.6 1.8.2 2.3 1.5 1.8-1.8 3.2-2.3-.4-2 .9-.8 2.4h-3.5l-.8-2.4-2-.9-2.3.4-1.8-3.2 1.6-1.8.1-2.3-1.5-1.8 1.8-3 2.2.5 1.9-.9z"/><circle cx="12" cy="11" r="3"/>',
       () => send({ op: "settings" }),
     );
-    tool(tr("Fechar", "Close"), '<path d="m6 6 12 12M18 6 6 18"/>', () => toggle(false));
+    tool(t("close"), '<path d="m6 6 12 12M18 6 6 18"/>', () => toggle(false));
     const mediaNote = make("small", "", panel, "media-note");
     const details = make("div", "", panel, "source");
     details.id = "reference";
@@ -341,7 +341,7 @@ function startAngleTap(AngleContext, api) {
     if (source.manual) {
       const mode = select(
         details,
-        tr("Ação", "Action"),
+        t("action"),
         [
           ["quote", label.quote],
           ["reply", label.reply],
@@ -355,7 +355,7 @@ function startAngleTap(AngleContext, api) {
     }
     const sourceInput = input(
       details,
-      tr("Texto do post de referência", "Source post text"),
+      t("sourcePostText"),
       6000,
       3,
     );
@@ -368,8 +368,8 @@ function startAngleTap(AngleContext, api) {
       wrap.append(text);
       return box;
     }
-    const useImage = flag(tr("Incluir fotos", "Include photos"));
-    const useComments = flag(tr("Incluir comentários", "Include visible replies"));
+    const useImage = flag(t("includePhotos"));
+    const useComments = flag(t("includeVisibleReplies"));
     const progress = make("div", "", panel, "progress");
     progress.setAttribute("role", "status");
     progress.hidden = true;
@@ -378,14 +378,14 @@ function startAngleTap(AngleContext, api) {
     opts.setAttribute("aria-live", "polite");
     opts.setAttribute(
       "aria-label",
-      tr("Sugestões para inserir no rascunho", "Ideas to insert into your draft"),
+      t("suggestionsGroup"),
     );
     const status = make("div", "", panel, "status");
     status.setAttribute("role", "status");
     const compose = make("div", "", panel, "compose");
     const direction = input(
       compose,
-      tr("Quer seguir por outro caminho?", "Want to take a different angle?"),
+      t("directionPlaceholder"),
       1000,
       1,
     );
@@ -393,15 +393,15 @@ function startAngleTap(AngleContext, api) {
     const mic = button(micActions, "", dictate, "icon");
     mic.innerHTML =
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-4 0h8"/></svg>';
-    const micLabel = make("span", tr("Ditar", "Dictate"), mic);
+    const micLabel = make("span", t("dictate"), mic);
     micLabel.setAttribute("aria-live", "polite");
     const cancelMic = button(micActions, "×", () => endDictation(), "mic-cancel");
-    cancelMic.title = tr("Cancelar ditado", "Cancel dictation");
+    cancelMic.title = t("cancelDictation");
     cancelMic.setAttribute("aria-label", cancelMic.title);
     cancelMic.hidden = true;
     const micInfo = make("div", "", compose, "mic-feedback");
     micInfo.setAttribute("role", "status");
-    const recovered = input(compose, tr("Transcrição para copiar", "Transcript to copy"), 1000, 2);
+    const recovered = input(compose, t("transcriptToCopy"), 1000, 2);
     recovered.className = "recovered";
     recovered.readOnly = true;
     recovered.hidden = true;
@@ -416,34 +416,35 @@ function startAngleTap(AngleContext, api) {
     const controls = make("div", "", panel, "row controls");
     const language = select(
       controls,
-      tr("Idioma da sugestão", "Suggestion language"),
+      t("suggestionLanguage"),
       [
-        ["auto", tr("Idioma do post", "Post language")],
+        ["auto", t("postLanguage")],
         ["pt-BR", "Português"],
         ["en", "English"],
+        ["es", "Español"],
       ],
       "auto",
     );
     const count = select(
       controls,
-      tr("Quantidade de sugestões", "Number of suggestions"),
+      t("numberOfSuggestions"),
       [
-        ["auto", tr("Até 3", "Up to 3")],
+        ["auto", t("upTo3")],
         ...[1, 2, 3].map((n) => [
           String(n),
-          String(n) + (n === 1 ? tr(" ideia", " idea") : tr(" ideias", " ideas")),
+          String(n) + (n === 1 ? t("idea") : t("ideas")),
         ]),
       ],
       "auto",
     );
-    const generateButton = button(controls, tr("Gerar ideias", "Get ideas"), generate, "primary");
+    const generateButton = button(controls, t("getIdeas"), generate, "primary");
     const foot = make("div", "", panel, "row foot");
     let lastInsertion;
     let bookmark;
     let inserting = false;
     let loaded = false;
     let busy = false;
-    const undo = button(foot, tr("Desfazer última inserção", "Undo last insertion"), () => apply(null), "subtle");
+    const undo = button(foot, t("undoLastInsertion"), () => apply(null), "subtle");
     undo.hidden = true;
 
     function rememberSelection() {
@@ -481,7 +482,7 @@ function startAngleTap(AngleContext, api) {
       mic.classList.remove("mic-active");
       mic.removeAttribute("title");
       direction.placeholder = directionHint;
-      micLabel.textContent = tr("Ditar", "Dictate");
+      micLabel.textContent = t("dictate");
       micInfo.textContent = message;
       cancelMic.hidden = true;
       generateButton.disabled = busy;
@@ -499,7 +500,7 @@ function startAngleTap(AngleContext, api) {
       mic.disabled = true;
       generateButton.disabled = true;
       micInfo.textContent = "";
-      micLabel.textContent = tr("Abrindo…", "Starting…");
+      micLabel.textContent = t("starting");
       cancelMic.hidden = false;
       if (needsMicAccess) {
         if (Array.from(states.values()).some((s) => s.waitingForMic())) {
@@ -507,8 +508,8 @@ function startAngleTap(AngleContext, api) {
           return;
         }
         current.waiting = true;
-        micLabel.textContent = tr("Aguardando…", "Waiting…");
-        mic.title = tr("Aguardando permissão do microfone", "Waiting for microphone permission");
+        micLabel.textContent = t("waiting");
+        mic.title = t("waitingForMicrophonePermission");
         const opened = await send({ op: "openMicAccess" });
         if (session === current && !opened.ok) {
           endDictation(errorText("micPermission"));
@@ -567,20 +568,17 @@ function startAngleTap(AngleContext, api) {
               recovered.value = reply.text;
               recovered.focus();
               recovered.select();
-              micInfo.textContent = tr(
-                "A orientação ficou longa. Copie o trecho que deseja usar.",
-                "Direction too long. Copy the part you want to use.",
-              );
+              micInfo.textContent = t("directionTooLong");
             }
           } else if (reply.phase === "recording") {
             mic.classList.add("mic-active");
             mic.disabled = false;
-            micLabel.textContent = tr("Concluir", "Finish");
-            mic.title = tr("Gravando. Concluir e transcrever", "Recording. Finish and transcribe");
-            direction.placeholder = tr("Gravando…", "Recording…");
+            micLabel.textContent = t("finish");
+            mic.title = t("finishRecording");
+            direction.placeholder = t("recording");
           } else if (reply.phase === "transcribing") {
             mic.disabled = true;
-            micLabel.textContent = tr("Transcrevendo…", "Transcribing…");
+            micLabel.textContent = t("transcribing");
             mic.classList.remove("mic-active");
             mic.removeAttribute("title");
             direction.placeholder = directionHint;
@@ -592,7 +590,7 @@ function startAngleTap(AngleContext, api) {
             mic.classList.remove("mic-active");
             mic.removeAttribute("title");
             direction.placeholder = directionHint;
-            micLabel.textContent = tr("Transcrever", "Transcribe");
+            micLabel.textContent = t("transcribe");
             micInfo.textContent = reply.error
               ? errorText(reply.error)
               : "";
@@ -600,7 +598,7 @@ function startAngleTap(AngleContext, api) {
             const prepared = await prepareMicAccess(true);
             if (session !== current) return;
             endDictation(prepared ? "" : errorText(reply.error));
-            if (prepared) micLabel.textContent = tr("Autorizar", "Allow mic");
+            if (prepared) micLabel.textContent = t("allowMic");
           } else {
             endDictation(errorText(reply.error));
           }
@@ -616,25 +614,25 @@ function startAngleTap(AngleContext, api) {
     };
     function showLoading(active, searching = false) {
       progress.hidden = !active;
-      progress.textContent = searching ? tr("Pesquisando contexto…", "Researching context…") : active ? tr("Gerando ideias…", "Generating ideas…") : "";
+      progress.textContent = searching ? t("researchingContext") : active ? t("generatingIdeas") : "";
       opts.setAttribute("aria-busy", String(active));
       generateButton.toggleAttribute("data-loading", active);
       generateButton.disabled = active || Boolean(session);
-      generateButton.textContent = active ? progress.textContent : tr("Gerar ideias", "Get ideas");
+      generateButton.textContent = active ? progress.textContent : t("getIdeas");
     }
     function updatePreview() {
       const known = state.source.language;
       const auto = language.options[0];
       auto.textContent =
         known && sourceInput.value === state.source.post
-          ? tr("Auto · ", "Auto · ") + (known === "en" ? "English" : "Português")
-          : tr("Idioma do post", "Post language");
+          ? t("auto") + ({ en: "English", "pt-BR": "Português", es: "Español" }[known])
+          : t("postLanguage");
       const original = sourceInput.value.trim() === state.source.post;
       const author = original && state.source.author;
       refValue.textContent =
         author ||
         sourceInput.value.trim().slice(0, 86) ||
-        (state.source.images?.length ? tr("Imagem", "Image") : tr("Informar post", "Enter post"));
+        (state.source.images?.length ? t("image") : t("enterPost"));
       refValue.classList.toggle("author", Boolean(author));
       summary.title = label[state.source.mode] + " · " + refValue.textContent;
     }
@@ -649,9 +647,9 @@ function startAngleTap(AngleContext, api) {
     }
     function updateMediaNote() {
       const count = photosForRequest().length;
-      const photos = count ? count + (count === 1 ? tr(" foto", " photo") : tr(" fotos", " photos")) : "";
-      const video = state.source.video ? tr("Vídeo fora do pedido", "Video excluded") : "";
-      mediaNote.textContent = [photos || tr("Somente texto", "Text only"), video].filter(Boolean).join(" · ");
+      const photos = count ? count + (count === 1 ? t("photo") : t("photos")) : "";
+      const video = state.source.video ? t("videoExcluded") : "";
+      mediaNote.textContent = [photos || t("textOnly"), video].filter(Boolean).join(" · ");
     }
     useImage.addEventListener("change", updateMediaNote);
     function refreshFlags(prefs) {
@@ -726,7 +724,7 @@ function startAngleTap(AngleContext, api) {
         mode: state.source.mode,
         post: sourceInput.value,
         author,
-        ui: pt ? "pt-BR" : "en",
+        ui: uiLanguage,
         images,
         comments: useComments.checked && !useComments.disabled ? state.source.comments : "",
         language:
@@ -773,11 +771,11 @@ function startAngleTap(AngleContext, api) {
         const choice = button(group, "", (event) => {
           if (event.detail < 2) apply(option.text);
         }, "choice");
-        choice.title = tr("Inserir no cursor ou substituir a seleção", "Insert at cursor or replace selection");
+        choice.title = t("insertSuggestion");
         make("b", option.label, choice);
         choice.append(option.text);
         if (option.sources?.length) {
-          const links = make("div", tr("Fontes · ", "Sources · "), group, "sources");
+          const links = make("div", t("sources"), group, "sources");
           for (const source of option.sources) {
             if (links.childElementCount) links.append(" · ");
             const link = make("a", new URL(source.url).hostname, links);
@@ -803,7 +801,7 @@ function startAngleTap(AngleContext, api) {
         const sameLeft = before.startsWith(after.slice(0, at + added.length));
         const sameRight = before.endsWith(after.slice(at));
         if ((!sameLeft && !sameRight) || (sameLeft && sameRight && before !== after)) {
-          status.textContent = tr("O rascunho mudou. Confira o trecho antes de editá-lo.", "Your draft changed. Review the passage before editing it.");
+          status.textContent = t("draftChanged");
           return;
         }
         start = sameLeft ? at : before.length - (after.length - at);
@@ -811,7 +809,7 @@ function startAngleTap(AngleContext, api) {
         value = removed;
       } else {
         if (before && bookmark?.text !== before) {
-          status.textContent = tr("Clique no rascunho onde quer inserir a ideia e tente novamente.", "Place the cursor in your draft and try again.");
+          status.textContent = t("placeCursor");
           return;
         }
         start = before ? bookmark.start : 0;
@@ -843,14 +841,14 @@ function startAngleTap(AngleContext, api) {
         undo.hidden = !lastInsertion;
         opts.querySelector("textarea")?.remove();
         status.textContent = reverting
-          ? tr("Última inserção desfeita.", "Last insertion undone.")
-          : tr("Ideia inserida.", "Idea inserted.");
+          ? t("lastInsertionUndone")
+          : t("ideaInserted");
       } catch {
         status.textContent = reverting
-          ? tr("Confira o rascunho. Não foi possível confirmar a alteração.", "Check your draft. The change could not be confirmed.")
-          : tr("Confira o rascunho. Se precisar, copie a ideia abaixo.", "Check your draft. You can copy the idea below if needed.");
+          ? t("editUnconfirmed")
+          : t("copyInstead");
         if (!reverting) {
-          const fallback = opts.querySelector("textarea") || input(opts, tr("Texto para copiar", "Text to copy"), 8000, 3);
+          const fallback = opts.querySelector("textarea") || input(opts, t("textToCopy"), 8000, 3);
           fallback.value = idea;
           fallback.readOnly = true;
           fallback.focus();

@@ -9,7 +9,8 @@ const source = ["instructions.js", "openai.js"].map(name =>
 
 function provider(response, status = 200) {
   const calls = [];
-  const context = { fetch: async (url, init) => {
+  const messages = require("../extension/_locales/en/messages.json");
+  const context = { chrome: { i18n: { getMessage: key => messages[key].message } }, fetch: async (url, init) => {
     calls.push({ url, ...init });
     return Response.json(response, { status });
   }, FormData, Blob, URL, AbortSignal, atob, Uint8Array };
@@ -89,4 +90,14 @@ test("search trusts provider citations, requires a completed lookup, and respect
   const skipped = provider({ status: "completed", output: [] });
   assert.equal((await skipped.researchPost(msg, [], "required", key)).error, "research");
   assert.equal(Object.keys(await skipped.researchPost(msg, [], "auto", key)).length, 0);
+});
+
+test("Spanish drafts and UI labels follow independent language choices", async () => {
+  const { generateIdeas, calls } = provider(ideas(2));
+  await generateIdeas({ ...msg, count: 2, language: "es", ui: "pt-BR", direction: "Mais curtas" }, key);
+  await generateIdeas({ ...msg, count: 2, language: "en", ui: "es", direction: "Más cortas" }, key);
+  assert.match(JSON.parse(calls[0].body).instructions, /Write every comment in Spanish/);
+  assert.match(JSON.parse(calls[0].body).instructions, /Write each label in Brazilian Portuguese/);
+  assert.match(JSON.parse(calls[1].body).instructions, /Write every comment in English/);
+  assert.match(JSON.parse(calls[1].body).instructions, /Write each label in Spanish/);
 });

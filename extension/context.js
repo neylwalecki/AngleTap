@@ -167,7 +167,7 @@ function createAngleContext(page) {
                 visible(el) &&
                 el.closest('[data-testid="cellInnerDiv"]') &&
                 (el.querySelector('[data-testid="replyingTo"]') ||
-                  /(?:Replying to|Em resposta a)\s+@/i.test(read(el))) &&
+                  /(?:Replying to|Em resposta a|En respuesta a|Respondiendo a)\s+@/i.test(read(el))) &&
                 !el.querySelector('[data-testid="placementTracking"]'),
             )
             .slice(0, 3)
@@ -202,12 +202,12 @@ function createAngleContext(page) {
         .map(read);
     }
     const alt = source?.alt;
-    const caption = alt && !/^(image|imagem|photo|foto)$/i.test(alt) ? "\n[" + alt + "]" : "";
+    const caption = alt && !/^(image|imagem|imagen|photo|foto)$/i.test(alt) ? "\n[" + alt + "]" : "";
     const language = /^pt(?:-|$)/i.test(source?.lang || "")
       ? "pt-BR"
       : /^en(?:-|$)/i.test(source?.lang || "")
         ? "en"
-        : "";
+        : /^es(?:-|$)/i.test(source?.lang || "") ? "es" : "";
     return {
       mode,
       language,

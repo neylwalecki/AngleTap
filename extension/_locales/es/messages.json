@@ -1,0 +1,350 @@
+{
+  "quoteOnX": {
+    "message": "Citar en X"
+  },
+  "replyOnX": {
+    "message": "Responder en X"
+  },
+  "commentOnLinkedIn": {
+    "message": "Comentar en LinkedIn"
+  },
+  "openAngleTap": {
+    "message": "Abrir AngleTap"
+  },
+  "source": {
+    "message": "Referencia · "
+  },
+  "settings": {
+    "message": "Preferencias"
+  },
+  "close": {
+    "message": "Cerrar"
+  },
+  "action": {
+    "message": "Acción"
+  },
+  "sourcePostText": {
+    "message": "Texto de la publicación original"
+  },
+  "includePhotos": {
+    "message": "Incluir fotos"
+  },
+  "includeVisibleReplies": {
+    "message": "Incluir respuestas visibles"
+  },
+  "suggestionsGroup": {
+    "message": "Ideas para insertar en el borrador"
+  },
+  "directionPlaceholder": {
+    "message": "¿Quieres probar otro enfoque?"
+  },
+  "dictate": {
+    "message": "Dictar"
+  },
+  "cancelDictation": {
+    "message": "Cancelar dictado"
+  },
+  "transcriptToCopy": {
+    "message": "Transcripción para copiar"
+  },
+  "suggestionLanguage": {
+    "message": "Idioma de las sugerencias"
+  },
+  "postLanguage": {
+    "message": "Idioma de la publicación"
+  },
+  "numberOfSuggestions": {
+    "message": "Cantidad de sugerencias"
+  },
+  "upTo3": {
+    "message": "Hasta 3"
+  },
+  "idea": {
+    "message": " idea"
+  },
+  "ideas": {
+    "message": " ideas"
+  },
+  "getIdeas": {
+    "message": "Generar ideas"
+  },
+  "undoLastInsertion": {
+    "message": "Deshacer la última inserción"
+  },
+  "starting": {
+    "message": "Iniciando…"
+  },
+  "waiting": {
+    "message": "Esperando…"
+  },
+  "waitingForMicrophonePermission": {
+    "message": "Esperando el permiso para usar el micrófono"
+  },
+  "directionTooLong": {
+    "message": "La indicación es demasiado larga. Copia la parte que quieras usar."
+  },
+  "finish": {
+    "message": "Finalizar"
+  },
+  "finishRecording": {
+    "message": "Grabando. Finalizar y transcribir"
+  },
+  "recording": {
+    "message": "Grabando…"
+  },
+  "transcribing": {
+    "message": "Transcribiendo…"
+  },
+  "transcribe": {
+    "message": "Transcribir"
+  },
+  "allowMic": {
+    "message": "Permitir micrófono"
+  },
+  "researchingContext": {
+    "message": "Buscando contexto…"
+  },
+  "generatingIdeas": {
+    "message": "Generando ideas…"
+  },
+  "auto": {
+    "message": "Auto · "
+  },
+  "image": {
+    "message": "Imagen"
+  },
+  "enterPost": {
+    "message": "Introducir publicación"
+  },
+  "photo": {
+    "message": " foto"
+  },
+  "photos": {
+    "message": " fotos"
+  },
+  "videoExcluded": {
+    "message": "Vídeo excluido"
+  },
+  "textOnly": {
+    "message": "Solo texto"
+  },
+  "insertSuggestion": {
+    "message": "Insertar en el cursor o reemplazar la selección"
+  },
+  "sources": {
+    "message": "Fuentes · "
+  },
+  "draftChanged": {
+    "message": "El borrador ha cambiado. Revisa el fragmento antes de editarlo."
+  },
+  "placeCursor": {
+    "message": "Coloca el cursor en el borrador y vuelve a intentarlo."
+  },
+  "lastInsertionUndone": {
+    "message": "Se ha deshecho la última inserción."
+  },
+  "ideaInserted": {
+    "message": "Idea insertada."
+  },
+  "editUnconfirmed": {
+    "message": "Revisa el borrador. No se pudo confirmar el cambio."
+  },
+  "copyInstead": {
+    "message": "Revisa el borrador. Si lo necesitas, copia la idea que aparece debajo."
+  },
+  "textToCopy": {
+    "message": "Texto para copiar"
+  },
+  "microphoneForDictation": {
+    "message": "Micrófono para el dictado"
+  },
+  "grantMicrophoneHint": {
+    "message": "Permite el acceso al micrófono en Chrome para empezar a dictar."
+  },
+  "iconOnlyButton": {
+    "message": "Usar un botón con solo el icono"
+  },
+  "openAIConnection": {
+    "message": "Conexión con OpenAI"
+  },
+  "openAIKey": {
+    "message": "Clave de API de OpenAI"
+  },
+  "changeKey": {
+    "message": "Cambiar clave"
+  },
+  "saveKey": {
+    "message": "Guardar clave"
+  },
+  "cancel": {
+    "message": "Cancelar"
+  },
+  "createKeyLink": {
+    "message": "Crear una clave de API en OpenAI ↗"
+  },
+  "writingPreferences": {
+    "message": "Preferencias de escritura"
+  },
+  "draftLanguage": {
+    "message": "Idioma de los comentarios"
+  },
+  "detectFromPost": {
+    "message": "Detectar a partir de la publicación"
+  },
+  "voiceLabel": {
+    "message": "Tu voz y ejemplos de comentarios que escribirías (opcional)"
+  },
+  "editorialInstructionsLabel": {
+    "message": "Instrucciones de AngleTap"
+  },
+  "editorialInstructionsHint": {
+    "message": "Elige cómo te propone comentarios AngleTap. Puedes escribir en español, inglés o portugués."
+  },
+  "edit": {
+    "message": "Editar"
+  },
+  "saveInstructions": {
+    "message": "Guardar instrucciones"
+  },
+  "restoreDefault": {
+    "message": "Restablecer las instrucciones originales"
+  },
+  "dataUsedForEachRequest": {
+    "message": "Datos utilizados en cada solicitud"
+  },
+  "dataUsageHint": {
+    "message": "Al pedir ideas, AngleTap envía a la API de OpenAI la publicación, tu borrador, tus indicaciones, tus ejemplos de estilo y las sugerencias anteriores. Al transcribir un dictado, envía la grabación. OpenAI puede cobrar por el uso de la API. Tus preferencias se guardan en este navegador."
+  },
+  "searchTheWeb": {
+    "message": "Buscar en la web"
+  },
+  "onlyWhenIAsk": {
+    "message": "Solo cuando lo pida"
+  },
+  "whenHelpful": {
+    "message": "Cuando sea útil"
+  },
+  "never": {
+    "message": "Nunca"
+  },
+  "webSearchHint": {
+    "message": "Escribe o dicta «busca en la web…» para solicitar una búsqueda. Se utilizan la publicación, las fotos permitidas y tus indicaciones. OpenAI puede cobrar por las búsquedas."
+  },
+  "publicPostPhotos": {
+    "message": "Fotos públicas de la publicación que se envían a OpenAI"
+  },
+  "none": {
+    "message": "Ninguna"
+  },
+  "firstSupportedPhoto": {
+    "message": "Primera foto compatible"
+  },
+  "allSupportedPhotos": {
+    "message": "Todas las fotos compatibles"
+  },
+  "allowVisibleReplies": {
+    "message": "Permitir que se incluyan hasta tres comentarios visibles"
+  },
+  "enableRequests": {
+    "message": "Activar las solicitudes a mi cuenta de OpenAI"
+  },
+  "savePreferences": {
+    "message": "Guardar preferencias"
+  },
+  "custom": {
+    "message": "Personalizadas"
+  },
+  "default": {
+    "message": "Predeterminadas"
+  },
+  "saveDefaultHint": {
+    "message": "Guarda para aplicar las instrucciones originales."
+  },
+  "emptyInstructions": {
+    "message": "Escribe las instrucciones o restablece las originales."
+  },
+  "savedForTheNextRound": {
+    "message": "Guardado para la próxima ronda."
+  },
+  "saveFailed": {
+    "message": "No se pudo guardar. Inténtalo de nuevo."
+  },
+  "preferencesSaved": {
+    "message": "Preferencias guardadas."
+  },
+  "keyConfigured": {
+    "message": "La clave está configurada en este perfil de Chrome."
+  },
+  "keySetupHint": {
+    "message": "Pega tu clave de API de OpenAI para usarla en este perfil de Chrome."
+  },
+  "researchError": {
+    "message": "La búsqueda no devolvió fuentes verificables. Prueba a reformular la solicitud."
+  },
+  "keyFormatError": {
+    "message": "Revisa el formato de la clave de API."
+  },
+  "reloadExtension": {
+    "message": "Vuelve a cargar la extensión e inténtalo de nuevo."
+  },
+  "missingKey": {
+    "message": "Introduce tu clave de API de OpenAI en Preferencias."
+  },
+  "accessDenied": {
+    "message": "OpenAI ha rechazado la clave o el acceso al modelo."
+  },
+  "networkError": {
+    "message": "No se pudo conectar con OpenAI. Inténtalo de nuevo."
+  },
+  "quotaError": {
+    "message": "Se ha alcanzado el límite de la API. Revisa el saldo y los límites de uso."
+  },
+  "modelUnavailable": {
+    "message": "Modelo no disponible para esta clave."
+  },
+  "missingContext": {
+    "message": "Revisa el texto de la publicación original."
+  },
+  "incompleteRound": {
+    "message": "La ronda quedó incompleta. Inténtalo de nuevo."
+  },
+  "requestDeclined": {
+    "message": "Se ha rechazado la solicitud. Revisa el contexto y prueba sin la imagen."
+  },
+  "microphonePermissionError": {
+    "message": "Revisa el permiso de micrófono de AngleTap en Chrome y el acceso de Chrome al micrófono en los ajustes del sistema."
+  },
+  "microphoneUnavailable": {
+    "message": "El micrófono no está disponible. Revisa el dispositivo y vuelve a intentarlo."
+  },
+  "microphoneInUse": {
+    "message": "Hay otro editor grabando. Finaliza o cancela esa grabación primero."
+  },
+  "invalidAudio": {
+    "message": "Audio no válido o sin voz reconocible."
+  },
+  "recordingTooLarge": {
+    "message": "La grabación es demasiado larga. Prueba con una más corta."
+  },
+  "consentRequired": {
+    "message": "Revisa los datos que se envían y activa AngleTap en Preferencias."
+  },
+  "serviceUnavailable": {
+    "message": "El servicio no está disponible. Inténtalo de nuevo."
+  },
+  "interfaceLanguage": {
+    "message": "es"
+  },
+  "extensionDescription": {
+    "message": "Redacta y mejora respuestas en X y LinkedIn con tu clave de API de OpenAI. Escribe o dicta una idea y elige qué publicar."
+  },
+  "actionTitle": {
+    "message": "Preferencias de AngleTap"
+  },
+  "openCommand": {
+    "message": "Abrir AngleTap en el editor actual"
+  },
+  "defaultEditorialInstructions": {
+    "message": "Escribe comentarios que alguien publicaría al leer este post. En una respuesta de X o un comentario de LinkedIn, habla con quien publicó. En una cita de X, dale a quien te sigue un motivo para mirar. El lector ya puede ver el original.\n\nParte de un detalle concreto y ofrece reacciones distintas. Por defecto, prioriza comentarios que se sostengan por sí solos: una observación, una reacción o una ironía seca. Incluye como máximo una pregunta en toda la ronda y solo si el post deja algo concreto por resolver. Si el lector pide preguntas o una mezcla específica, respeta su indicación. Si pide agradecimientos, agradece algo concreto en cada opción. Menciona experiencias, beneficios o profesiones personales solo si el lector los ha indicado. En una lista de herramientas, escoge una herramienta, una combinación inesperada o un paso práctico.\n\nUsa palabras cotidianas y contracciones cuando suenen naturales. Intenta que cada opción ocupe una línea, unas 6 a 16 palabras. Si el lector pide algo muy corto, apunta a 5 a 12. Empieza por lo que te llamó la atención. Quita los elogios de plantilla y la explicación que viene después del remate. Si la frase serviría para una docena de posts, reescríbela.\n\nDeja que el humor salga de la situación. Evita los juegos de palabras forzados y trata los temas delicados con cuidado. Ante un mapa hecho a mano, una pregunta genuina sería «¿En qué giro se perdía la gente?». Ante un despertador con ruedas, «Genial. Ahora mi alarma sale con ventaja». Busca una frase propia de este post. Por defecto, omite emojis y hashtags. Evita las predicciones grandilocuentes. Conserva la premisa incluso en las preguntas: un anuncio conjunto dice quién firmó, pero no cuánto tardaron en ponerse de acuerdo. No inventes anécdotas ni des a entender que has leído un enlace. Usa puntuación sencilla. Evita las rayas largas y los puntos y coma en las etiquetas y los comentarios."
+  }
+}

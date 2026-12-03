@@ -1,47 +1,38 @@
-document.documentElement.lang = pt ? "pt-BR" : "en";
+document.documentElement.lang = uiLanguage;
 const $ = (id) => document.getElementById(id);
 const copy = {
-  heading: tr("Preferências", "Settings"),
-  compactLabel: tr("Usar botão só com ícone", "Use an icon-only button"),
-  connection: tr("Conexão com a OpenAI", "OpenAI connection"),
-  keyLabel: tr("Chave de API da OpenAI", "OpenAI API key"),
-  changeKey: tr("Trocar chave", "Change key"),
-  saveKey: tr("Salvar chave", "Save key"),
-  cancelKey: tr("Cancelar", "Cancel"),
-  openKeys: tr("Criar uma chave na OpenAI ↗", "Create an OpenAI API key ↗"),
-  writing: tr("Preferências de escrita", "Writing preferences"),
-  langlabel: tr("Idioma dos comentários", "Draft language"),
-  auto: tr("Detectar pelo post", "Detect from post"),
-  voicelabel: tr(
-    "Sua voz e exemplos de comentários que você escreveria (opcional)",
-    "Your voice and examples of comments you would write (optional)",
-  ),
-  instructionsTitle: tr("Instruções do AngleTap", "AngleTap instructions"),
-  instructionsHint: tr("Defina como o AngleTap sugere comentários. Você pode escrever em português ou em inglês.", "Choose how AngleTap suggests comments. You can write in English or Portuguese."),
-  editInstructions: tr("Editar", "Edit"),
-  saveInstructions: tr("Salvar instruções", "Save instructions"),
-  cancelInstructions: tr("Cancelar", "Cancel"),
-  resetInstructions: tr("Restaurar padrão", "Restore default"),
-  privacy: tr("Dados usados a cada pedido", "Data used for each request"),
-  privacyText: tr(
-    "Quando você pede ideias, o AngleTap envia à sua conta de API da OpenAI o post, seu rascunho, sua orientação, os exemplos de voz e as opções da rodada anterior. O ditado envia a gravação para transcrever. A API pode cobrar pelo uso. As preferências ficam neste navegador.",
-    "When you ask for ideas, AngleTap sends the post, draft, direction, voice examples and previous options to your OpenAI API account. Dictation sends the recording for transcription. API usage may incur charges. Preferences stay in this browser.",
-  ),
-  webLabel: tr("Pesquisar na web", "Search the web"),
-  webAsk: tr("Só quando eu pedir", "Only when I ask"),
-  webAuto: tr("Quando ajudar", "When helpful"),
-  webNever: tr("Nunca", "Never"),
-  webHint: tr("Para pedir, escreva ou dite “pesquise sobre…”. A busca usa o post, as fotos permitidas e sua orientação. A OpenAI pode cobrar pela pesquisa.", "Type or dictate “search for…” to request a lookup. Search uses the post, permitted photos and your direction. OpenAI may charge for web searches."),
-  imageLabel: tr("Fotos públicas do post enviadas à OpenAI", "Public post photos sent to OpenAI"),
-  noPhotos: tr("Nenhuma", "None"),
-  firstPhoto: tr("Primeira foto compatível", "First supported photo"),
-  allPhotos: tr("Todas as fotos compatíveis", "All supported photos"),
-  commentsLabel: tr(
-    "Permitir incluir até três comentários visíveis",
-    "Allow including up to three visible comments",
-  ),
-  enable: tr("Ativar os pedidos à minha conta da OpenAI", "Enable requests to my OpenAI account"),
-  save: tr("Salvar preferências", "Save preferences"),
+  heading: t("settings"),
+  compactLabel: t("iconOnlyButton"),
+  connection: t("openAIConnection"),
+  keyLabel: t("openAIKey"),
+  changeKey: t("changeKey"),
+  saveKey: t("saveKey"),
+  cancelKey: t("cancel"),
+  openKeys: t("createKeyLink"),
+  writing: t("writingPreferences"),
+  langlabel: t("draftLanguage"),
+  auto: t("detectFromPost"),
+  voicelabel: t("voiceLabel"),
+  instructionsTitle: t("editorialInstructionsLabel"),
+  instructionsHint: t("editorialInstructionsHint"),
+  editInstructions: t("edit"),
+  saveInstructions: t("saveInstructions"),
+  cancelInstructions: t("cancel"),
+  resetInstructions: t("restoreDefault"),
+  privacy: t("dataUsedForEachRequest"),
+  privacyText: t("dataUsageHint"),
+  webLabel: t("searchTheWeb"),
+  webAsk: t("onlyWhenIAsk"),
+  webAuto: t("whenHelpful"),
+  webNever: t("never"),
+  webHint: t("webSearchHint"),
+  imageLabel: t("publicPostPhotos"),
+  noPhotos: t("none"),
+  firstPhoto: t("firstSupportedPhoto"),
+  allPhotos: t("allSupportedPhotos"),
+  commentsLabel: t("allowVisibleReplies"),
+  enable: t("enableRequests"),
+  save: t("savePreferences"),
 };
 Object.entries(copy).forEach(([id, value]) => {
   $(id).textContent = value;
@@ -52,7 +43,7 @@ function displayInstructions(editing = false) {
   const custom = savedInstructions !== commentInstructions;
   instructionsText.value = savedInstructions;
   instructionsText.readOnly = !editing;
-  $("instructionsMode").textContent = custom ? tr("Personalizado", "Custom") : tr("Padrão", "Default");
+  $("instructionsMode").textContent = custom ? t("custom") : t("default");
   $("editInstructions").disabled = false;
   $("editInstructions").hidden = editing;
   $("saveInstructions").hidden = !editing;
@@ -72,13 +63,13 @@ $("cancelInstructions").onclick = () => {
 $("resetInstructions").onclick = () => {
   displayInstructions(true);
   instructionsText.value = commentInstructions;
-  $("instructionsStatus").textContent = tr("Salve para aplicar o padrão.", "Save to apply the default.");
+  $("instructionsStatus").textContent = t("saveDefaultHint");
   $("saveInstructions").focus();
 };
 async function saveEditorialInstructions() {
   const next = instructionsText.value.trim();
   if (!next) {
-    $("instructionsStatus").textContent = tr("Escreva uma instrução ou restaure o padrão.", "Enter instructions or restore the default.");
+    $("instructionsStatus").textContent = t("emptyInstructions");
     instructionsText.focus();
     return false;
   }
@@ -90,12 +81,12 @@ async function saveEditorialInstructions() {
     else await chrome.storage.local.set({ editorialInstructions: next });
     savedInstructions = next;
     displayInstructions();
-    $("instructionsStatus").textContent = tr("Salvo para a próxima rodada.", "Saved for the next round.");
+    $("instructionsStatus").textContent = t("savedForTheNextRound");
     $("editInstructions").focus();
     return true;
   } catch {
     instructionsText.readOnly = false;
-    $("instructionsStatus").textContent = tr("Não foi possível salvar. Tente novamente.", "Could not save. Try again.");
+    $("instructionsStatus").textContent = t("saveFailed");
   } finally {
     actions.forEach(button => button.disabled = false);
   }
@@ -124,7 +115,7 @@ $("prefs").addEventListener("submit", async (e) => {
     allPhotos: $("photos").value === "all",
     agreed: $("agreed").checked,
   });
-  $("saved").textContent = tr("Preferências salvas.", "Preferences saved.");
+  $("saved").textContent = t("preferencesSaved");
 });
 async function connectionStatus() {
   const result = await chrome.runtime.sendMessage({ op: "status" }).catch(() => ({ error: "host" }));
@@ -136,8 +127,8 @@ async function connectionStatus() {
   $("saveKey").hidden = Boolean(result.ready);
   $("cancelKey").hidden = true;
   $("health").textContent = result.ready
-    ? tr("Chave configurada neste perfil do Chrome.", "Key configured in this Chrome profile.")
-    : result.error === "key" ? tr("Cole sua chave para usar a API da OpenAI neste perfil do Chrome.", "Paste your key to use the OpenAI API in this Chrome profile.")
+    ? t("keyConfigured")
+    : result.error === "key" ? t("keySetupHint")
     : errorText(result.error);
 }
 $("changeKey").onclick = () => {

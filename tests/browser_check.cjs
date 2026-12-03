@@ -13,7 +13,7 @@ try {
   fs.cpSync(path.join(__dirname, "../extension"), path.join(tmp, "extension"), { recursive: true });
   const test = path.join(tmp, "tests");
   fs.mkdirSync(test);
-  fs.copyFileSync(path.join(__dirname, "demo.js"), path.join(test, "demo.js"));
+  fs.copyFileSync(path.join(__dirname, "editor-fixture.js"), path.join(test, "editor-fixture.js"));
   fs.copyFileSync(path.join(__dirname, "prompt-journey.js"), path.join(test, "prompt-journey.js"));
   const settings = path.join(tmp, "extension/settings.html");
   fs.writeFileSync(settings, fs.readFileSync(settings, "utf8").replace('<script src="settings.js">',
@@ -22,18 +22,29 @@ try {
      <script src="search-policy.js"></script><script src="openai.js"></script><script src="background.js"></script><script src="settings.js">`));
   const observer = `<script>const shadows=[];const attach=Element.prototype.attachShadow;
     Element.prototype.attachShadow=function(init){const root=attach.call(this,init);shadows.push(root);return root;};</script>`;
-  const html = fs.readFileSync(path.join(__dirname, "demo.html"), "utf8")
-    .replace('<script src="../extension/strings.js">', observer + '<script src="../extension/strings.js">')
-    .replace("</html>", () => '<script src="prompt-journey.js"></script><script>' + fs.readFileSync(path.join(__dirname, "journey.js"), "utf8") + "</script></html>");
+  // Construct only the DOM surfaces used by the regression suite.
+  const scripts = ["strings", "search-policy", "context", "composer"]
+    .map(name => '<script src="../extension/' + name + '.js"></script>').join("");
+  const html = `<!doctype html><meta charset="utf-8"><style>main{max-width:680px;margin:auto}article{padding:16px}[contenteditable]{padding:12px;min-height:62px}</style>
+    <main><select id="scenario"><option>quote</option><option>reply</option><option>comment</option></select>
+    <section id="surface"></section><output id="result"></output></main>
+    ${observer}${scripts}<script src="editor-fixture.js"></script><script src="prompt-journey.js"></script>
+    <script>${fs.readFileSync(path.join(__dirname, "journey.js"), "utf8")}</script>`;
   const page = path.join(test, "test.html");
-  fs.writeFileSync(page, html);
-  const run = spawnSync(chrome, ["--headless", "--disable-gpu", "--disable-extensions", "--no-first-run",
-    "--disable-background-networking", "--no-default-browser-check", "--user-data-dir=" + path.join(tmp, "profile"),
-    "--allow-file-access-from-files", "--virtual-time-budget=12000", "--dump-dom", pathToFileURL(page).href],
-    { encoding: "utf8", timeout: 70000 });
-  if (run.error) throw run.error;
-  if (!run.stdout.includes('data-qa="PASS"')) throw Error("Chrome journey failed: " + (run.stdout.split('id="result"')[1] || run.stderr).slice(0, 380));
-  console.log("PASS: X and LinkedIn editors, refinement, dictation states, media, insertion, undo and saved prompts, web citations and reuse on a shorter rewrite.");
+  const settingsHtml = fs.readFileSync(settings, "utf8");
+  for (const locale of ["en", "pt_BR", "es"]) {
+    const catalog = fs.readFileSync(path.join(tmp, "extension", "_locales", locale, "messages.json"), "utf8");
+    const i18n = `<script>chrome.i18n = { getMessage: key => (${catalog})[key]?.message || "" };</script>`;
+    fs.writeFileSync(settings, settingsHtml.replace('<script src="strings.js">', () => i18n + '<script src="strings.js">'));
+    fs.writeFileSync(page, html.replace(observer, () => i18n + observer));
+    const run = spawnSync(chrome, ["--headless", "--disable-gpu", "--disable-extensions", "--no-first-run",
+      "--disable-background-networking", "--no-default-browser-check", "--user-data-dir=" + path.join(tmp, locale),
+      "--allow-file-access-from-files", "--virtual-time-budget=12000", "--dump-dom", pathToFileURL(page).href],
+      { encoding: "utf8", timeout: 70000 });
+    if (run.error) throw run.error;
+    if (!run.stdout.includes('data-qa="PASS"')) throw Error(locale + " Chrome journey failed: " + (run.stdout.split('id="result"')[1] || run.stderr).slice(0, 380));
+    console.log("PASS " + locale + ": editor, settings, dictation, research and insertion");
+  }
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
 }

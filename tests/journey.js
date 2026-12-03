@@ -24,6 +24,7 @@
       await wait();
       check(shadow.querySelector(".progress").hidden && !btn(shadow, ".primary").disabled, "Loading completed");
       const req = requests.at(-1);
+      check(req.ui === uiLanguage && shadow.querySelector(".primary").textContent === t("getIdeas"), "Localized composer");
       check(
         req.mode === mode && req.language === (mode === "comment" ? "pt-BR" : "en"),
         "Wrong target or language: " + mode,
@@ -326,6 +327,15 @@
     await wait(1);
     check(opened === 3 && recorderStarts === 2, "Repeated permission after grant");
     cancel.click();
+    scenario.value = "reply";
+    render();
+    surface.querySelector('[data-testid="tweetText"]').lang = "es-MX";
+    await wait();
+    const spanishPost = current();
+    spanishPost.querySelector(".trigger").click();
+    await wait();
+    check(requests.at(-1).language === "es" && requests.at(-1).ui === uiLanguage, "Spanish post detection");
+    check(spanishPost.querySelector(".controls select").selectedOptions[0].textContent.includes("Español"), "Spanish language preview");
     await checkPromptJourney();
     result.dataset.qa = "PASS";
     result.textContent = "PASS";

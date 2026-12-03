@@ -41,6 +41,7 @@ async function checkPromptJourney() {
   const check = (ok, message) => { if (!ok) throw Error(message); };
   let settings = await openSettings();
   const control = id => settings.getElementById(id);
+  check(settings.documentElement.lang === uiLanguage && control("heading").textContent === t("settings"), "Localized settings");
   const standard = control("instructionsText").value;
   const custom = "Escreva apenas observações com humor seco.";
   check(standard.length > 100 && control("instructionsText").readOnly && !settings.querySelector(".instructions").open, "Default prompt UI");

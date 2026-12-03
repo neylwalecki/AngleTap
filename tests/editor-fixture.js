@@ -32,9 +32,9 @@ const mock = {
             ],
           ]
         : [
-            [tr("O prazo", "Timing"), "“Post-quantum” sounds futuristic until you get to “as soon as possible.”"],
-            [tr("Quem assinou", "Signatories"), "That’s quite a group to get on the same page."],
-            [tr("Curiosidade", "Question"), "Which part of the migration is proving hardest to get started?"],
+            ["Timing", "“Post-quantum” sounds futuristic until you get to “as soon as possible.”"],
+            ["Signatories", "That’s quite a group to get on the same page."],
+            ["Question", "Which part of the migration is proving hardest to get started?"],
           ];
       if (msg.direction)
         examples = br
@@ -44,9 +44,9 @@ const mock = {
               ["Detalhe", "Fiquei curioso para ver o que vocês apagaram do primeiro desenho."],
             ]
           : [
-              [tr("Quem assinou", "Signatories"), "Imagine finding a meeting time that worked for that list."],
-              [tr("Curiosidade", "Question"), "Who made the first call to get that group together?"],
-              [tr("Observação", "Observation"), "Getting those names on one page feels like a milestone on its own."],
+              ["Signatories", "Imagine finding a meeting time that worked for that list."],
+              ["Question", "Who made the first call to get that group together?"],
+              ["Observation", "Getting those names on one page feels like a milestone on its own."],
             ];
       const n = msg.count === "auto" ? (/duas|two/.test(msg.direction) ? 2 : 3) : msg.count;
       return { options: examples.slice(0, n).map(([label, text]) => ({ label, text })) };
@@ -74,6 +74,5 @@ function render() {
     surface.innerHTML =
       '<article class="feed-shared-update-v2" data-urn="urn:li:activity:123"><b>Design de produto</b><p lang="pt-BR" class="update-components-text">Testamos a primeira versão com um desenho em papel antes de escrever código.</p><div class="comments-comment-box"><div role="textbox" contenteditable="true" aria-label="Rascunho"></div></div><p class="comments-comment-item__main-content">O papel ajuda a conversar.</p></article>';
 }
-scenario.onchange = render;
 render();
 startAngleTap(createAngleContext(site), mock);
