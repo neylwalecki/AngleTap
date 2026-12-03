@@ -84,7 +84,7 @@ function startAngleTap(AngleContext, api) {
     .primary{margin-inline-start:auto;background:var(--action);color:var(--action-text);border:1px solid transparent;
       font-weight:700;min-height:35px;padding:6px 15px}
     .primary:hover:not(:disabled){background:var(--action-hover)}
-    .status,.foot,.confirm{font-size:13px;margin:7px 0;color:var(--soft);overflow-wrap:anywhere}
+    .status,.foot{font-size:13px;margin:7px 0;color:var(--soft);overflow-wrap:anywhere}
     .progress{display:flex;align-items:center;gap:8px;font-weight:600;color:var(--focus);margin:10px 0}
     .progress::before,.primary:disabled[data-loading]::before{content:"";display:inline-block;width:1em;height:1em;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
     .primary[data-loading]::before{vertical-align:-.12em;margin-right:6px}
@@ -132,20 +132,67 @@ function startAngleTap(AngleContext, api) {
     if (!editor.textContent && editor.innerHTML.toLowerCase() === "<br>") return "";
     return editor.innerText ?? editor.textContent ?? "";
   }
-  async function replaceText(editor, value) {
-    if (raw(editor) === value) return true;
-    editor.focus();
-    const range = document.createRange();
-    range.selectNodeContents(editor);
-    const selection = getSelection();
-    selection.removeAllRanges();
-    selection.addRange(range);
+  // Use text offsets for bookmarks. Both Draft.js and Quill can replace the
+  // underlying text nodes between the editor losing focus and a card click.
+  function draftPositions(editor) {
+    let text = "";
+    const starts = new Map();
+    const boundaries = new Map();
+    const emptyPoints = new Map();
+    function visit(node) {
+      if (node.nodeType === Node.TEXT_NODE) {
+        starts.set(node, text.length);
+        text += node.data.replace(/\u00a0/g, " ");
+        return;
+      }
+      const offsets = [text.length];
+      let previousBlock = false;
+      for (const child of node.childNodes) {
+        const block = child.nodeType === Node.ELEMENT_NODE && child.matches("div,p,li,blockquote,pre");
+        if (child.previousSibling && (block || previousBlock)) text += "\n";
+        if (child.nodeName === "BR") {
+          if (child.nextSibling) text += "\n"; // A trailing BR is a caret placeholder.
+        } else {
+          visit(child);
+        }
+        offsets.push(text.length);
+        previousBlock = block;
+      }
+      boundaries.set(node, offsets);
+      if (offsets[0] === text.length && !emptyPoints.has(text.length)) {
+        emptyPoints.set(text.length, [node, 0]);
+      }
+    }
+    visit(editor);
+    function offset(node, index) {
+      return starts.has(node) ? starts.get(node) + index : boundaries.get(node)?.[index];
+    }
+    function point(index) {
+      for (const [node, start] of starts) {
+        if (start <= index && index <= start + node.length) return [node, index - start];
+      }
+      if (emptyPoints.has(index)) return emptyPoints.get(index);
+      for (const [node, offsets] of boundaries) {
+        const at = offsets.indexOf(index);
+        if (at >= 0) return [node, at];
+      }
+    }
+    function select(start, end) {
+      const from = point(start);
+      const to = point(end);
+      if (!from || !to) return false;
+      getSelection().setBaseAndExtent(...from, ...to);
+      return true;
+    }
+    return { text, offset, select };
+  }
+  async function editSelection(editor, value) {
     const draft = editor.matches('[data-testid^="tweetTextarea"]') &&
       editor.querySelector('[data-block="true"],[data-offset-key]');
+    if (!editor.isConnected || document.activeElement !== editor) throw new Error("Editor lost focus");
     if (draft) {
       // Draft.js owns the text model. Let it observe the selection and handle
       // one plain-text paste rather than also inserting into its DOM.
-      if (!editor.isConnected || document.activeElement !== editor) return false;
       document.dispatchEvent(new Event("selectionchange"));
       if (value) {
         const clipboard = new DataTransfer();
@@ -153,8 +200,12 @@ function startAngleTap(AngleContext, api) {
         editor.dispatchEvent(new ClipboardEvent("paste", {
           clipboardData: clipboard, bubbles: true, cancelable: true, composed: true,
         }));
-      } else {
-        document.execCommand("delete");
+      } else if (!getSelection().isCollapsed) {
+        // Let Draft.js remove the selected fragment from its model, including
+        // its final character when undoing back to an empty draft.
+        editor.dispatchEvent(new KeyboardEvent("keydown", {
+          key: "Backspace", code: "Backspace", keyCode: 8, bubbles: true, cancelable: true,
+        }));
       }
       await new Promise((resolve) => setTimeout(resolve, 0));
     } else if (value) {
@@ -162,8 +213,6 @@ function startAngleTap(AngleContext, api) {
     } else {
       document.execCommand("delete");
     }
-    if (draft) return raw(editor) === value;
-    return raw(editor).replace(/\n+$/, "") === value.replace(/\n+$/, "");
   }
   function positionHost(host, editor, slot) {
     // The compact X reply row expands on press. Keep the trigger and panel
@@ -232,8 +281,6 @@ function startAngleTap(AngleContext, api) {
       source,
       previous: [],
       version: 0,
-      saved: null,
-      inserted: null,
     };
     states.set(editor, state);
     const trigger = button(shadow, "", () => toggle(true), "trigger");
@@ -370,27 +417,33 @@ function startAngleTap(AngleContext, api) {
     );
     const generateButton = button(controls, tr("Gerar ideias", "Get ideas"), generate, "primary");
     const foot = make("div", "", panel, "row foot");
-    const undo = button(
-      foot,
-      tr("Restaurar rascunho", "Restore draft"),
-      () => use(state.saved, true),
-      "subtle",
-    );
+    let lastInsertion;
+    let bookmark;
+    let inserting = false;
+    let loaded = false;
+    let busy = false;
+    const undo = button(foot, tr("Desfazer última inserção", "Undo last insertion"), () => apply(null), "subtle");
     undo.hidden = true;
-    const confirm = make("div", "", panel, "row confirm");
-    const pendingText = make("span", "", confirm, "small");
-    let pending;
-    button(confirm, tr("Substituir", "Replace"), () => {
-      if (pending) apply(pending.value, pending.restoring);
-    });
-    button(confirm, tr("Manter meu texto", "Keep my text"), () => {
-      confirm.hidden = true;
-      pending = null;
-    });
-    confirm.hidden = true;
-    let loaded = false,
-      busy = false,
-      untouched = raw(editor);
+
+    function rememberSelection() {
+      if (inserting) return;
+      const selection = getSelection();
+      if (!selection.rangeCount) return;
+      const range = selection.getRangeAt(0);
+      if (!editor.contains(range.commonAncestorContainer)) return;
+      const positions = draftPositions(editor);
+      const start = positions.offset(range.startContainer, range.startOffset);
+      const end = positions.offset(range.endContainer, range.endOffset);
+      if (start !== undefined && end !== undefined) bookmark = { start, end, text: positions.text };
+    }
+    const events = new AbortController();
+    document.addEventListener("selectionchange", () => {
+      if (document.activeElement === editor) rememberSelection();
+    }, { signal: events.signal });
+    editor.addEventListener("blur", rememberSelection, { signal: events.signal });
+    shadow.addEventListener("pointerdown", () => {
+      if (document.activeElement === editor) rememberSelection();
+    }, true);
     async function send(message) {
       try {
         return (await api.runtime.sendMessage(message)) || { error: "host" };
@@ -479,6 +532,7 @@ function startAngleTap(AngleContext, api) {
       }
     }
     state.dispose = () => {
+      events.abort();
       slot.remove();
       endDictation();
     };
@@ -583,76 +637,87 @@ function startAngleTap(AngleContext, api) {
         status.textContent = errorText(result.error);
         return;
       }
-      untouched = snapshot;
       state.previous = result.options;
       opts.replaceChildren();
-      confirm.hidden = true;
-      pending = null;
       for (const option of result.options) {
-        const choice = button(opts, "", () => use(option.text, false), "choice");
-        choice.title = tr("Inserir no rascunho", "Insert into draft");
+        const choice = button(opts, "", (event) => {
+          if (event.detail < 2) apply(option.text);
+        }, "choice");
+        choice.title = tr("Inserir no cursor ou substituir a seleção", "Insert at cursor or replace selection");
         make("b", option.label, choice);
         choice.append(option.text);
       }
       status.textContent = "";
     }
-    let inserting = false;
-    function use(value, restoring) {
-      if (inserting || value == null || !editor.isConnected) return;
-      const now = raw(editor);
-      const expected = state.inserted ?? untouched;
-      if (now !== expected) {
-        pending = { value, restoring };
-        pendingText.textContent = tr(
-          "O rascunho mudou. Substituir o texto atual?",
-          "Your draft changed. Replace its current text?",
-        );
-        confirm.hidden = false;
-        return;
+    async function apply(idea) {
+      if (inserting || !editor.isConnected) return;
+      const reverting = idea === null;
+      if (document.activeElement === editor) rememberSelection();
+      const before = draftPositions(editor).text;
+      let start, end, value;
+      if (reverting) {
+        if (!lastInsertion) return;
+        const { after, at, added, removed } = lastInsertion;
+        // Keep edits on either side. Refuse an ambiguous or edited insertion.
+        const sameLeft = before.startsWith(after.slice(0, at + added.length));
+        const sameRight = before.endsWith(after.slice(at));
+        if ((!sameLeft && !sameRight) || (sameLeft && sameRight && before !== after)) {
+          status.textContent = tr("O rascunho mudou. Confira o trecho antes de editá-lo.", "Your draft changed. Review the passage before editing it.");
+          return;
+        }
+        start = sameLeft ? at : before.length - (after.length - at);
+        end = start + added.length;
+        value = removed;
+      } else {
+        if (before && bookmark?.text !== before) {
+          status.textContent = tr("Clique no rascunho onde quer inserir a ideia e tente novamente.", "Place the cursor in your draft and try again.");
+          return;
+        }
+        start = before ? bookmark.start : 0;
+        end = before ? bookmark.end : 0;
+        value = idea;
+        if (start === end) {
+          if (start && !/[\s([{“‘]$/u.test(before.slice(0, start))) value = " " + value;
+          if (end < before.length && !/^[\s.,!?:;)\]}”’]/u.test(before.slice(end))) value += " ";
+        }
       }
-      apply(value, restoring);
-    }
-    async function apply(value, restoring) {
-      if (inserting) return;
-      confirm.hidden = true;
-      pending = null;
-      const before = raw(editor);
-      if (!restoring && (state.saved === null || before !== state.inserted)) state.saved = before;
+      const expected = before.slice(0, start) + value + before.slice(end);
       inserting = true;
-      let applied;
+      status.textContent = "";
       try {
-        applied = !editor.querySelector('[contenteditable="false"],img,a[href]') &&
-          await replaceText(editor, value);
+        if (editor.querySelector('[contenteditable="false"],img,a[href]')) {
+          throw new Error("Rich text");
+        }
+        editor.focus();
+        const positions = draftPositions(editor);
+        if (positions.text !== before || !positions.select(start, end)) throw new Error("Selection changed");
+        await editSelection(editor, value);
+        if (!editor.isConnected || !host.isConnected) return;
+        const result = draftPositions(editor);
+        if (result.text !== expected) throw new Error("Insertion did not match");
+        const caret = start + value.length;
+        if (document.activeElement === editor) result.select(reverting ? start : caret, caret);
+        bookmark = { start: reverting ? start : caret, end: caret, text: result.text };
+        lastInsertion = reverting ? null : { after: expected, at: start, added: value, removed: before.slice(start, end) };
+        undo.hidden = !lastInsertion;
+        opts.querySelector("textarea")?.remove();
+        status.textContent = reverting
+          ? tr("Última inserção desfeita.", "Last insertion undone.")
+          : tr("Ideia inserida.", "Idea inserted.");
       } catch {
-        applied = false;
+        status.textContent = reverting
+          ? tr("Confira o rascunho. Não foi possível confirmar a alteração.", "Check your draft. The change could not be confirmed.")
+          : tr("Confira o rascunho. Se precisar, copie a ideia abaixo.", "Check your draft. You can copy the idea below if needed.");
+        if (!reverting) {
+          const fallback = opts.querySelector("textarea") || input(opts, tr("Texto para copiar", "Text to copy"), 8000, 3);
+          fallback.value = idea;
+          fallback.readOnly = true;
+          fallback.focus();
+          fallback.select();
+        }
       } finally {
         inserting = false;
       }
-      if (!editor.isConnected || !host.isConnected) return;
-      if (!applied) {
-        status.textContent = tr(
-          "Este editor requer inserção manual. Selecione e copie o texto abaixo.",
-          "This editor needs manual insertion. Select and copy the text below.",
-        );
-        const fallback = input(opts, tr("Texto para copiar", "Text to copy"), 8000, 3);
-        fallback.value = value;
-        fallback.readOnly = true;
-        fallback.focus();
-        fallback.select();
-        return;
-      }
-      state.inserted = restoring ? null : raw(editor);
-      if (restoring) {
-        state.saved = null;
-        untouched = raw(editor);
-      }
-      undo.hidden = restoring;
-      status.textContent = restoring
-        ? tr("Rascunho restaurado.", "Draft restored.")
-        : tr(
-            "Ideia inserida. Você pode editar no campo da rede.",
-            "Idea inserted. Edit it in the original field.",
-          );
     }
     state.open = () => toggle(true);
     editor.addEventListener("focus", () => {

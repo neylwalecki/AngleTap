@@ -7,6 +7,11 @@
   const current = () => shadows.findLast((s) => s.host.isConnected);
   const editor = () => surface.querySelector('[contenteditable="true"]');
   const btn = (shadow, cls) => shadow.querySelector(cls);
+  function selectText(node, start, end = start) {
+    editor().focus();
+    getSelection().setBaseAndExtent(node, start, node, end);
+    document.dispatchEvent(new Event("selectionchange"));
+  }
   try {
     for (const mode of ["quote", "reply", "comment"]) {
       scenario.value = mode;
@@ -32,23 +37,37 @@
       check(choices().length === 3, "Missing initial angles");
       const before = editor().innerText;
       const idea = (choice) => choice.lastChild.textContent;
+      if (before) {
+        choices()[0].click();
+        check(editor().innerText === before && btn(shadow, ".foot button").hidden, "Unknown caret protected");
+        selectText(editor().firstChild, before.length);
+      }
       choices()[0].click();
       await wait(1);
-      check(editor().innerText === idea(choices()[0]), "First insert exactly once: " + mode);
+      const one = (before ? before + " " : "") + idea(choices()[0]);
+      check(editor().innerText === one, "First insert: " + mode);
       choices()[1].click();
       await wait(1);
-      check(editor().innerText === idea(choices()[1]), "Swap exactly once: " + mode);
+      check(editor().innerText === one + " " + idea(choices()[1]), "Append: " + mode);
       btn(shadow, ".foot button").click();
       await wait(1);
-      check(
-        (editor().innerHTML === "<br>" ? "" : editor().innerText) === before,
-        "Restore " +
-          mode +
-          " expected=" +
-          JSON.stringify(before) +
-          " got=" +
-          JSON.stringify(editor().innerText),
-      );
+      check(editor().innerText === one && btn(shadow, ".foot button").hidden, "Undo only last insert: " + mode);
+
+      editor().textContent = "Gostei desse ponto.";
+      selectText(editor().firstChild, 7, 12);
+      choices()[2].focus(); // Keyboard focus leaves the editor.
+      choices()[2].click();
+      await wait(1);
+      check(editor().innerText === "Gostei " + idea(choices()[2]) + " ponto.", "Replace selection");
+      editor().append(" Depois eu reviso.");
+      btn(shadow, ".foot button").click();
+      await wait(1);
+      check(editor().innerText === "Gostei desse ponto. Depois eu reviso.", "Selective undo kept later edits");
+      selectText(editor().firstChild, 0);
+      choices()[0].click();
+      await wait(1);
+      check(editor().innerText.startsWith(idea(choices()[0]) + " Gostei"), "Prepend idea");
+
       const direction = shadow.querySelector(".compose textarea");
       direction.value = "quero falar dos detalhes";
       const n = shadow.querySelectorAll("select")[1];
@@ -61,13 +80,14 @@
         choices().length === 2 && requests.at(-1).direction === direction.value,
         "Text refinement",
       );
+      const lateEdit = editor().innerText;
+      selectText(editor().firstChild, lateEdit.length);
       choices()[0].click();
-      const confirm = shadow.querySelector(".panel > div:last-child");
-      check(!confirm.hidden && editor().innerText.includes("Minha edição"), "Late edit protected");
-      confirm.querySelector("button").click();
       await wait(1);
+      check(editor().innerText === lateEdit + " " + idea(choices()[0]), "Late edit retained");
       btn(shadow, ".foot button").click();
-      check(editor().innerText.includes("Minha edição"), "Late edit recovered");
+      await wait(1);
+      check(editor().innerText === lateEdit, "Late edit recovered");
       const send = mock.runtime.sendMessage;
       mock.runtime.sendMessage = async (msg) => msg.op === "mic" ? { ok: true } : send(msg);
       let voiceListener;
@@ -144,7 +164,7 @@
     surface.innerHTML = post + '<div data-testid="inline_reply_offscreen">' +
       '<div style="display:flex;align-items:center;padding:0 16px 0 48px">' +
       '<div style="display:flex;flex:1"><div data-testid="tweetTextarea_0_label" style="flex:1">' +
-      '<div contenteditable="true" data-testid="tweetTextarea_0">Draft</div></div></div>' +
+      '<div contenteditable="true" data-testid="tweetTextarea_0"></div></div></div>' +
       '<button data-testid="tweetButtonInline" disabled>Reply</button></div></div>';
     const inlineReply = surface.querySelector('[data-testid="inline_reply_offscreen"]');
     function expandNativeReply() {
@@ -201,6 +221,12 @@
     const controlled = editor();
     controlled.innerHTML = '<div data-block="true"><br></div>';
     let pastes = 0;
+    controlled.addEventListener("keydown", (event) => {
+      if (event.key === "Backspace") {
+        event.preventDefault();
+        getSelection().getRangeAt(0).deleteContents();
+      }
+    });
     controlled.addEventListener("paste", (event) => {
       event.preventDefault();
       pastes++;
@@ -208,10 +234,7 @@
       const text = event.clipboardData.getData("text/plain");
       setTimeout(() => {
         range.deleteContents();
-        const block = document.createElement("div");
-        block.dataset.block = "true";
-        block.textContent = text;
-        range.insertNode(block);
+        range.insertNode(document.createTextNode(text));
       }, 0);
     });
     await wait();
@@ -222,15 +245,13 @@
     first.click();
     first.click();
     await wait(15);
-    first.click();
-    await wait(15);
     check(pastes === 1 && controlled.textContent === first.lastChild.textContent, "Duplicate draft insertion");
     second.click();
     await wait(15);
-    check(pastes === 2 && controlled.textContent === second.lastChild.textContent, "Draft replacement");
+    check(pastes === 2 && controlled.textContent === first.lastChild.textContent + " " + second.lastChild.textContent, "Draft append");
     btn(modelPanel, ".foot button").click();
     await wait(15);
-    check(!controlled.textContent, "Restore originally empty draft");
+    check(controlled.textContent === first.lastChild.textContent, "Undo second draft insert");
     result.dataset.qa = "PASS";
     result.textContent = "PASS";
   } catch (e) {
