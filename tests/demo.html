@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="pt-BR">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><title>AngleTap · Teste local</title
+  ><link rel="stylesheet" href="../extension/pages.css" />
+  <style>
+    main {
+      max-width: 680px;
+    }
+    article {
+      margin: 18px 0;
+      padding: 16px;
+      border-left: 3px solid #598d80;
+    }
+    article p {
+      margin-bottom: 0;
+    }
+    [contenteditable] {
+      padding: 12px;
+      min-height: 62px;
+      border-radius: 8px;
+      border: 1px solid #80808080;
+    }
+    #scenario {
+      margin: 0;
+    }
+    #guide {
+      font-size: 0.86rem;
+    }
+    #result:empty {
+      display: none;
+    }
+  </style>
+  <main>
+    <header>
+      <span class="brand">A</span>
+      <h1>AngleTap</h1>
+    </header>
+    <label
+      >Experimentar com
+      <select id="scenario">
+        <option value="quote">Citação no X · post em inglês</option>
+        <option value="reply">Resposta no X · post em inglês</option>
+        <option value="comment">Comentário no LinkedIn · post em português</option>
+      </select></label
+    >
+    <p id="guide">
+      Demonstração offline com sugestões de exemplo. Abra o AngleTap no editor abaixo. Você pode
+      inserir, trocar e restaurar seu rascunho. O ditado com transcrição funciona na extensão
+      configurada.
+    </p>
+    <section id="surface"></section>
+    <output id="result"></output>
+  </main>
+  <script src="../extension/strings.js"></script>
+  <script src="../extension/context.js"></script>
+  <script src="../extension/composer.js"></script>
+  <script src="demo.js"></script>
+</html>

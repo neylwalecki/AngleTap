@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><title>AngleTap</title
+  ><link rel="stylesheet" href="pages.css" />
+  <main>
+    <header>
+      <span class="brand" aria-hidden="true">A</span>
+      <h1>AngleTap</h1>
+    </header>
+    <h2 id="connection"></h2>
+    <p id="setup"></p>
+    <code id="command"></code>
+    <p><button id="check" type="button" class="secondary"></button></p>
+    <div role="status" id="health"></div>
+    <form id="prefs">
+      <h2 id="writing"></h2>
+      <label
+        ><span id="langlabel"></span
+        ><select id="language">
+          <option value="auto" id="auto"></option>
+          <option value="en">English</option>
+          <option value="pt-BR">Português brasileiro</option>
+        </select></label
+      >
+      <label
+        ><span id="voicelabel"></span><textarea id="voice" rows="3" maxlength="1500"></textarea>
+      </label>
+      <h2 id="privacy"></h2>
+      <p id="privacyText"></p>
+      <label><input type="checkbox" id="image" /> <span id="imageLabel"></span></label>
+      <label><input type="checkbox" id="comments" /> <span id="commentsLabel"></span></label>
+      <label><input type="checkbox" id="agreed" /> <span id="enable"></span></label>
+      <button id="save" type="submit"></button> <span id="saved" role="status"></span>
+    </form>
+  </main>
+  <script src="strings.js"></script>
+  <script src="settings.js"></script>
+</html>
