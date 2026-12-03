@@ -1,5 +1,18 @@
 # Chrome Web Store submission
 
+## Listing fields
+
+| Dashboard field | Value |
+| --- | --- |
+| Name | AngleTap |
+| Package version | 0.7.0 |
+| Suggested category | Productivity / Tools |
+| Default language | English |
+| Additional languages | Portuguese (Brazil), Spanish |
+| Homepage | [AngleTap on GitHub](https://github.com/neylwalecki/AngleTap) |
+| Support | [AngleTap issues](https://github.com/neylwalecki/AngleTap/issues) |
+| Privacy policy | [AngleTap privacy policy](https://github.com/neylwalecki/AngleTap/blob/main/PRIVACY.md) |
+
 ## Package and listing
 
 Package the contents of the extension directory with `manifest.json` at the ZIP root. Include the MIT license. The extension's name is AngleTap. Its short descriptions come from the manifest and message catalogs. Use the [localized descriptions](listing.md) and the matching [English](../images/reply-en.png), [Portuguese](../images/reply-pt-BR.png) and [Spanish](../images/reply-es.png) screenshots. Each screenshot shows the actual panel with an example conversation. The [128 px store icon](../../extension/brand/icon-128.png) is included.
@@ -23,6 +36,6 @@ All executable code is packaged with the extension. The API returns data for dis
 1. Set the Chrome UI language to a supported language. Open the extension's Settings and confirm the localized labels and the three output-language options.
 2. To try generation, use an OpenAI API key with billing enabled. Save it in Settings, enable requests and save preferences. Open an X post with a reply editor or a LinkedIn post with comments available.
 3. Generate a round, dictate or type a direction, choose an idea and verify the draft before publishing. For research, try “search for…” and then “make it shorter” in the same editor.
-4. Before submission, supply the public repository and support URLs, a public HTTPS URL for the [privacy policy](../../PRIVACY.md), the publisher account and its verified contact. Arrange any review-only credentials privately if the reviewer needs access. Never put a key in the package or listing.
+4. Before submission, verify the publisher account and its contact, and review the selected category and data disclosures in the dashboard. Arrange any review-only credentials privately if the reviewer needs access. Never put a key in the package or listing.
 
 [Chrome Web Store listing requirements](https://developer.chrome.com/docs/webstore/cws-dashboard-listing) · [Privacy tab](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy)
