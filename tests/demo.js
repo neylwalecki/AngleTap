@@ -59,8 +59,8 @@ function render() {
     '<div role="textbox" contenteditable="true" aria-label="Rascunho" data-testid="tweetTextarea_0">Holy moly!</div>';
   if (mode === "quote")
     surface.innerHTML =
-      '<section role="dialog"><div data-testid="quoteTweet">' +
-      xPost +
+      '<section role="dialog"><div role="button">' +
+      xPost.replace('<article data-testid="tweet">', '<div>').replace('</article>', '</div>') +
       "</div>" +
       editor +
       "</section>";

@@ -120,10 +120,10 @@ function createAngleContext(page) {
       const root = editor.closest(card) || currentArticle();
       if (root) return { mode: "reply", source: xSource(root) };
     }
-    // X sometimes renders a quote as a plain link inside the composer.
+    // Some X composers expose the quoted post as a button or a plain link.
     const quotedLink =
       dialog &&
-      Array.from(dialog.querySelectorAll('[role="link"],a[href*="/status/"]')).find(
+      Array.from(dialog.querySelectorAll('[role="button"],[role="link"],a[href*="/status/"]')).find(
         (el) => el.querySelector(postSelector) || el.querySelector('[data-testid="tweetPhoto"]'),
       );
     if (quotedLink) return { mode: "quote", source: xSource(quotedLink) };
