@@ -61,3 +61,7 @@ Extensão Chrome Manifest V3. A pessoa cadastra ou troca a própria chave nas Pr
 | Instalação independente | Outra pessoa configura a própria chave, confere o estado e consegue gerar uma rodada. |
 
 Ainda exige aceite humano a naturalidade do texto e se alguma alternativa dá vontade de participar da conversa. O teste com modelo simulado verifica o percurso e o formato. O teste com chave real verifica a geração e a transcrição. Não se infere um resultado a partir do outro.
+
+### Verificação da versão 0.4.0 em 03/12/2026
+
+Em perfis temporários do Chrome for Testing no macOS, a configuração pelas Preferências apresentou o campo mascarado após salvar a chave. Em uma reprodução local do editor do X com o texto do post da Cloudflare, uma geração real retornou duas ideias em inglês a partir da orientação digitada em português. O ditado foi exercitado separadamente com voz sintética. O primeiro dispositivo de teste produziu silêncio. Com uma fonte de fala verificada, a transcrição real apareceu no campo de orientação: “Quero duas ideias curtas sobre esse acordo, uma com humor e outra com uma pergunta.” O teste usou uma geração e duas solicitações de transcrição. O microfone físico e a sessão pessoal do X ficam fora desta verificação.
