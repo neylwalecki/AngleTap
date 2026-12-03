@@ -116,6 +116,28 @@
         );
       }
     }
+    // Edited X posts link their timestamp to /history, and clip the editable row.
+    site.hostname = "x.com";
+    site.pathname = "/Cloudflare/status/123";
+    const post = '<article data-testid="tweet"><a href="/Cloudflare/status/123/history"><time>Edited</time></a><p lang="en" data-testid="tweetText">Edited Cloudflare post</p></article>';
+    const composer = '<div style="overflow:hidden;height:36px"><div data-testid="tweetTextarea_0RichTextInputContainer"><div contenteditable="true" data-testid="tweetTextarea_0">Draft</div></div></div><div><div data-testid="toolBar">Toolbar</div></div>';
+    for (const inDialog of [false, true]) {
+      surface.innerHTML = inDialog ? '<section role="dialog">' + post + composer + '</section>' : post + composer;
+      await wait();
+      const shadow = current();
+      check(shadow && shadow.host.nextElementSibling?.dataset.testid === "toolBar", "Missing toolbar trigger");
+      const trigger = btn(shadow, ".trigger");
+      trigger.scrollIntoView({block:"center"});
+      const rect = trigger.getBoundingClientRect();
+      check(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2) === shadow.host, "Trigger clipped");
+      trigger.click();
+      await wait();
+      check(requests.at(-1).post === "Edited Cloudflare post" && requests.at(-1).mode === "reply", "Edited reply target");
+      const option = btn(shadow,".choice");
+      option.scrollIntoView({block:"center"});
+      const choiceRect = option.getBoundingClientRect();
+      check(document.elementFromPoint(choiceRect.x + 5, choiceRect.y + 5) === shadow.host, "Panel clipped");
+    }
     result.dataset.qa = "PASS";
     result.textContent = "PASS";
   } catch (e) {

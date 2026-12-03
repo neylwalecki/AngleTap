@@ -70,13 +70,29 @@ function startAngleTap(AngleContext, api) {
     else if (raw(editor)) document.execCommand("delete");
     return raw(editor).replace(/\n+$/, "") === value.replace(/\n+$/, "");
   }
+  function positionHost(host, editor) {
+    if (editor.matches('[data-testid^="tweetTextarea"]')) {
+      // X clips the Draft.js writing area. Put AngleTap beside the native toolbar.
+      let group = editor.parentElement;
+      while (group && !group.matches('body, main, [role="main"]')) {
+        const toolbar = group.querySelector('[data-testid="toolBar"]');
+        if (toolbar) {
+          if (group.querySelectorAll('[contenteditable="true"][data-testid^="tweetTextarea"]').length === 1) {
+            if (toolbar.previousElementSibling !== host) toolbar.before(host);
+            return;
+          }
+          break;
+        }
+        if (group.matches('article, [role="dialog"], [data-testid="cellInnerDiv"]')) break;
+        group = group.parentElement;
+      }
+    }
+    const anchor = editor.closest('[data-testid$="_label"],.ql-container') || editor;
+    if (anchor.nextElementSibling !== host) anchor.after(host);
+  }
   function mount(editor, source) {
     const host = document.createElement("div");
-    const anchor =
-      editor.closest(
-        '[data-testid="tweetTextarea_0RichTextInputContainer"],.ql-container,[data-contents="true"]',
-      ) || editor;
-    (anchor.contains(editor) ? anchor : editor).insertAdjacentElement("afterend", host);
+    positionHost(host, editor);
     const shadow = host.attachShadow({ mode: "closed" });
     make("style", styles, shadow);
     const state = {
@@ -378,6 +394,7 @@ function startAngleTap(AngleContext, api) {
     });
     updatePreview();
     state.update = (next) => {
+      positionHost(host, editor);
       state.source = next;
       title.textContent = label[next.mode];
       if (!sourceInput.value) {

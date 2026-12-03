@@ -94,7 +94,8 @@ function createAngleContext(page) {
     if (!path) return null;
     return Array.from(document.querySelectorAll(card)).find((a) =>
       Array.from(a.querySelectorAll('a[href*="/status/"]')).some(
-        (link) => link.querySelector("time") && link.pathname.split("/").pop() === path[1],
+        (link) => link.querySelector("time") &&
+          link.pathname.match(/\/status\/(\d+)(?:\/history)?\/?$/)?.[1] === path[1],
       ),
     );
   }
