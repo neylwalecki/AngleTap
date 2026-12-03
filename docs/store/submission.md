@@ -15,7 +15,7 @@
 
 ## Package and listing
 
-Package the contents of the extension directory with `manifest.json` at the ZIP root. Include the MIT license. The extension's name is AngleTap. Its short descriptions come from the manifest and message catalogs. Use the [localized descriptions](listing.md) and the matching [English](../images/reply-en.png), [Portuguese](../images/reply-pt-BR.png) and [Spanish](../images/reply-es.png) screenshots. Each screenshot shows the actual panel with an example conversation. The [128 px store icon](../../extension/brand/icon-128.png) is included.
+Package the contents of the extension directory with `manifest.json` at the ZIP root. Include the MIT license. The extension's name is AngleTap. Its short descriptions come from the manifest and message catalogs. Use the [localized descriptions and galleries](listing.md). For each language, upload its three 1280 × 800 screenshots in order: launcher beside Reply, suggestions open, then the selected idea in the draft. Each shows the actual AngleTap controls with the same example post. The [128 px store icon](../../extension/brand/icon-128.png) is included.
 
 ## Privacy disclosures for the dashboard
 

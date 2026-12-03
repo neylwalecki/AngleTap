@@ -13,6 +13,10 @@ Encontre um jeito seu de entrar na conversa no X ou no LinkedIn. Abra o AngleTap
 3. Abra as **Preferências** do AngleTap. Cole sua [chave de API da OpenAI](https://platform.openai.com/api-keys), clique em **Salvar chave**, confira os dados enviados, ative os pedidos e salve as preferências. A OpenAI cobra pelo uso da API na sua conta.
 4. Atualize as abas abertas do X ou do LinkedIn. Abra o campo de resposta, citação ou comentário e clique em **AngleTap**. A ideia escolhida entra na posição do cursor ou substitui o trecho selecionado. **Desfazer última inserção** reverte essa edição. Você decide quando publicar.
 
+| Abra o AngleTap ao lado de Responder | Escolha uma ideia para inseri-la no cursor |
+| --- | --- |
+| [![Abra o AngleTap ao lado de Responder](docs/images/launcher-pt-BR.png)](docs/images/launcher-pt-BR.png) | [![Escolha uma ideia para inseri-la no cursor](docs/images/draft-pt-BR.png)](docs/images/draft-pt-BR.png) |
+
 ## Comentar do seu jeito
 
 - A interface acompanha o idioma do Chrome e está disponível em inglês, português brasileiro e espanhol. No modo **Auto**, as sugestões seguem o idioma do post. Você pode ditar em português e receber respostas em inglês, ou escolher o idioma de saída.

@@ -13,6 +13,10 @@ Encuentra tu manera de participar en una conversación en X o LinkedIn. Abre Ang
 3. Abre las **Preferencias** de AngleTap. Pega tu [clave de API de OpenAI](https://platform.openai.com/api-keys), pulsa **Guardar clave**, revisa los datos que se envían, activa las solicitudes y guarda las preferencias. OpenAI factura el uso de la API a tu cuenta.
 4. Actualiza las pestañas abiertas de X o LinkedIn. Abre el editor de respuestas, citas o comentarios y pulsa **AngleTap**. La idea elegida se inserta donde está el cursor o reemplaza el texto seleccionado. **Deshacer la última inserción** revierte ese cambio. Tú decides cuándo publicar.
 
+| Abre AngleTap junto a Responder | Elige una idea para insertarla en el cursor |
+| --- | --- |
+| [![Abre AngleTap junto a Responder](docs/images/launcher-es.png)](docs/images/launcher-es.png) | [![Elige una idea para insertarla en el cursor](docs/images/draft-es.png)](docs/images/draft-es.png) |
+
 ## Comentar con tu propia voz
 
 - La interfaz está disponible en español, inglés y portugués de Brasil. En **Auto**, las sugerencias siguen el idioma de la publicación. Puedes dictar en español y recibir respuestas en inglés, o elegir el idioma de salida.

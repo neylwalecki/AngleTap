@@ -4,7 +4,17 @@
 
 **Draft and refine replies on X and LinkedIn with your own OpenAI API key. Type or dictate an idea and choose what to post.**
 
-![AngleTap suggesting replies in an X editor](../images/reply-en.png)
+**Open AngleTap beside Reply**
+
+[![Open AngleTap beside Reply](../images/launcher-en.png)](../images/launcher-en.png)
+
+**Choose from the suggestions**
+
+[![Choose from the suggestions](../images/reply-en.png)](../images/reply-en.png)
+
+**Choose an idea to insert it at the cursor**
+
+[![Choose an idea to insert it at the cursor](../images/draft-en.png)](../images/draft-en.png)
 
 Draft a reply, quote or comment while you're reading X or LinkedIn. Open AngleTap beside the editor to see different ways into the conversation. Tell it what caught your eye by typing or dictating. Click an idea to insert it at the cursor, then edit and publish when you're ready.
 
@@ -16,7 +26,17 @@ Bring your own OpenAI API key. OpenAI bills API usage to your account. You contr
 
 **Crie e refine respostas no X e no LinkedIn com sua chave de API da OpenAI. Digite ou dite uma ideia e escolha o que publicar.**
 
-![AngleTap sugerindo respostas no editor do X](../images/reply-pt-BR.png)
+**Abra o AngleTap ao lado de Responder**
+
+[![Abra o AngleTap ao lado de Responder](../images/launcher-pt-BR.png)](../images/launcher-pt-BR.png)
+
+**Escolha entre as sugestões**
+
+[![Escolha entre as sugestões](../images/reply-pt-BR.png)](../images/reply-pt-BR.png)
+
+**Escolha uma ideia para inseri-la no cursor**
+
+[![Escolha uma ideia para inseri-la no cursor](../images/draft-pt-BR.png)](../images/draft-pt-BR.png)
 
 Crie respostas, citações e comentários enquanto lê o X ou o LinkedIn. Abra o AngleTap junto ao editor para ver maneiras diferentes de participar da conversa. Digite ou dite o que chamou sua atenção. Clique em uma ideia para inseri-la no cursor, edite e publique quando quiser.
 
@@ -28,7 +48,17 @@ Use sua própria chave de API da OpenAI. O uso da API é cobrado na sua conta. V
 
 **Redacta y mejora respuestas en X y LinkedIn con tu clave de API de OpenAI. Escribe o dicta una idea y elige qué publicar.**
 
-![AngleTap con sugerencias en el editor de X](../images/reply-es.png)
+**Abre AngleTap junto a Responder**
+
+[![Abre AngleTap junto a Responder](../images/launcher-es.png)](../images/launcher-es.png)
+
+**Elige entre las sugerencias**
+
+[![Elige entre las sugerencias](../images/reply-es.png)](../images/reply-es.png)
+
+**Elige una idea para insertarla en el cursor**
+
+[![Elige una idea para insertarla en el cursor](../images/draft-es.png)](../images/draft-es.png)
 
 Redacta respuestas, citas y comentarios mientras lees X o LinkedIn. Abre AngleTap junto al editor para encontrar distintas formas de participar en la conversación. Escribe o dicta qué te llamó la atención. Pulsa una idea para insertarla donde esté el cursor, edítala y publica cuando quieras.
 

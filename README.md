@@ -13,6 +13,10 @@ Find something worth saying on X or LinkedIn. Open AngleTap beside a post to get
 3. Open AngleTap's **Settings**. Paste your own [OpenAI API key](https://platform.openai.com/api-keys), click **Save key**, review the data options, enable requests and save your preferences. OpenAI bills API usage to your account.
 4. Refresh any open X or LinkedIn tab. Open a reply, quote or comment editor and click **AngleTap**. Click an idea to insert it at the cursor. A selected passage is replaced. **Undo last insertion** reverses that edit. You decide when to publish.
 
+| Open AngleTap beside Reply | Choose an idea to insert it at the cursor |
+| --- | --- |
+| [![Open AngleTap beside Reply](docs/images/launcher-en.png)](docs/images/launcher-en.png) | [![Choose an idea to insert it at the cursor](docs/images/draft-en.png)](docs/images/draft-en.png) |
+
 ## Make it sound like you
 
 - The interface supports English, Brazilian Portuguese and Spanish. In **Auto**, suggestions follow the post. For example, dictate in Spanish and receive English replies to an English post. You can also choose the output language yourself.
