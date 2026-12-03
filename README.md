@@ -8,12 +8,13 @@ Abra [a demonstração offline](tests/demo.html) no Chrome. Experimente o mesmo 
 
 ## Install locally
 
-This preview targets desktop Google Chrome 116 or later on macOS and Linux with Python 3.9 or later. It has no build step or third-party runtime packages.
+Use desktop Chrome 116 or later. Installation requires only the browser.
 
-1. Keep the project in a stable folder. In `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select the **extension** directory in this project.
-2. Click the AngleTap toolbar icon or open its extension options. The page shows a setup command containing this installation's extension ID. From the project root, run that command locally. This registers a local program with Chrome for this extension ID. It requires no administrator access or API key.
-3. In AngleTap settings, choose **Check installation**, paste your own OpenAI project key, and choose **Save key on this computer**. Existing installations show their key status automatically. The first real API request checks provider access and billing.
-4. Review what is sent, optionally set a voice and examples, enable requests, and save. Reload an already open X or LinkedIn tab. Open its native reply, quote or comment editor and click **AngleTap**. The first request uses your OpenAI API account.
+1. Keep the project in a stable folder. In `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select the **extension** directory.
+2. Open AngleTap's **Settings**, paste your [OpenAI project API key](https://platform.openai.com/api-keys) and click **Save key**. The first API request checks access and billing.
+3. Review what is sent, enable requests and save your preferences. Refresh any already-open X or LinkedIn tab, open its reply or comment editor, then click **AngleTap**.
+
+Upgrading from the Python helper? Reload the extension in place and enter your key in Settings once. Existing writing preferences stay in the same Chrome profile. The extension does not import or delete the old key file.
 
 The UI follows the browser language (Brazilian Portuguese or English). On macOS, grant Chrome microphone access when using dictation. If Chrome does not assign the suggested Option/Alt + Shift + A shortcut, choose one in `chrome://extensions/shortcuts`.
 
@@ -28,16 +29,16 @@ The UI follows the browser language (Brazilian Portuguese or English). On macOS,
 
 ## Data and API usage
 
-The extension only runs on `x.com` and `www.linkedin.com`. The local helper is launched by Chrome through Native Messaging and accepts the configured extension ID. It uses the OpenAI Responses API for ideas (`gpt-4.1-mini`, `store: false`) and the transcription endpoint for dictation (`gpt-4o-mini-transcribe`). API usage is billed by OpenAI. The software has no hosted AngleTap backend.
+The extension only runs on `x.com` and `www.linkedin.com`. Its background service worker contacts api.openai.com directly. It uses the OpenAI Responses API for ideas (`gpt-4.1-mini`, `store: false`) and the transcription endpoint for dictation (`gpt-4o-mini-transcribe`). API usage is billed by OpenAI. The software has no hosted AngleTap backend.
 
 A generation sends the source text, existing draft, direction, voice preferences, requested language, and earlier options from the same editor. If enabled, it can include up to three visible conversation excerpts and public photo URLs from the target post. Choose no photos, the first supported photo, or all supported photos currently loaded on the page. Each photo adds billable input. The panel shows the photo count and indicates when a video is excluded. Private images, videos and linked articles are outside the initial media support. The provider must be able to fetch the photo. When an image request fails, expand the source, deselect the photo and retry. Dictation sends the audio to OpenAI when you choose to finish and transcribe (or send a recording stopped at the time limit). [OpenAI API data controls](https://platform.openai.com/docs/guides/your-data)
 
-Preferences are stored in this Chrome profile. Draft sets live in memory while their editor exists. The helper stores your secret in `~/.config/angletap/openai.key` with owner-only permissions. Keep your OS account secure. Choose **Change key** in Settings to replace it. The field clears on submission. Chrome sends the new value to the local helper and does not save it in extension storage. The helper keeps no request or recording history. [OpenAI key safety](https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety)
+Preferences are stored in this Chrome profile. Draft sets live in memory while their editor exists. The API key stays in extension-origin IndexedDB in this Chrome profile. It is sent to OpenAI to authenticate requests. Content scripts on X and LinkedIn receive only results or error codes. The key does not sync between devices. A masked field indicates a saved key. Choose **Change key** to replace it. Someone with access to your browser profile may be able to recover the key. [OpenAI key safety](https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety)
 
-To uninstall, remove the unpacked extension, the `org.angletap.assistant.json` registration in Chrome's per-user NativeMessagingHosts directory, and the local helper configuration in `~/.config/angletap`. Revoke the project key in your OpenAI account if it is no longer used. Moving the checkout or the Python installation requires rerunning setup.
+Removing the extension clears its profile storage. You can also revoke the key in your OpenAI account. Users of the old helper can separately remove its per-user NativeMessagingHosts registration for `org.angletap.assistant` and its files in `~/.config/angletap` when they are finished with that installation.
 
 ## Verification
 
-Run `python3 -m unittest discover -s tests -v` for the local protocol and provider contract, `node --test tests/*.test.cjs` for routing and microphone controls, and `python3 tests/browser_check.py` for the offline Chrome journeys. Set `ANGLETAP_CHROME` to a Chrome or Chromium executable when necessary. Tests use temporary profiles, synthetic input and mocked provider responses.
+Run `node --test tests/*.test.cjs` for the API contract, message routing and microphone controls, and `node tests/browser_check.cjs` for the offline Chrome journeys. Set `ANGLETAP_CHROME` to a Chrome or Chromium executable when necessary. Tests use temporary profiles, synthetic input and mocked provider responses.
 
 Site markup can vary by account or change over time. Review the source preview, particularly for truncated posts. Real-session compatibility, editorial quality, API billing access and physical microphone permissions require a live acceptance check. This repository is a local pre-release for an intended open-source project. License selection is pending before public release.

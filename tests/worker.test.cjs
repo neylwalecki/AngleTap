@@ -2,7 +2,6 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const vm = require("node:vm");
 const fs = require("node:fs");
-const { webcrypto } = require("node:crypto");
 const source = fs.readFileSync(
   require("node:path").join(__dirname, "../extension/background.js"),
   "utf8",
@@ -14,6 +13,7 @@ function harness() {
   const state = {
     prefs: { agreed: true, image: false, comments: false, voice: "Conversational" },
     sent: [],
+    key: "sk-fixture-secret",
     contexts: [],
     creates: 0,
     panels: [],
@@ -33,10 +33,6 @@ function harness() {
           listener = fn;
         },
       },
-      async sendNativeMessage(host, msg) {
-        state.sent.push(msg);
-        return msg.op === "transcribe" ? { text: "Duas ideias" } : { ready: true };
-      },
     },
     storage: {
       local: { get: async () => state.prefs },
@@ -53,7 +49,13 @@ function harness() {
     },
   };
   const navigator = { permissions: { query: async () => ({ state: state.micPermission }) } };
-  vm.runInNewContext(source, { chrome, navigator, URL, crypto: webcrypto, Date });
+  const provider = {
+    importScripts() {}, profileKey: async () => state.key,
+    saveKey: async () => ({ ready: true }),
+    generateIdeas: async (msg) => { state.sent.push(msg); return { options: [] }; },
+    transcribeAudio: async (audio) => { state.sent.push(audio); return { text: "Duas ideias" }; },
+  };
+  vm.runInNewContext(source, { chrome, navigator, URL, ...provider });
   return {
     state,
     base,
@@ -126,4 +128,16 @@ test("only a request from the post opens its prepared microphone panel", async (
   assert.equal((await send(open, sender)).ok, true);
   assert.deepEqual(state.opened, [sender.tab.id]);
   assert.equal(state.creates, 0);
+});
+
+test("settings returns only readiness and missing keys never call the provider", async () => {
+  const { state, base, send } = harness();
+  const settings = { url: base + "settings.html" };
+  assert.equal(JSON.stringify(await send({ op: "status" }, settings)), '{"ready":true}');
+  assert.equal((await send({ op: "status" }, sender)).error, "request");
+  state.key = undefined;
+  assert.equal((await send({ op: "status" }, settings)).error, "key");
+  assert.equal((await send({ op: "generate" }, sender)).error, "key");
+  assert.equal((await send({ op: "transcribe" }, { url: base + "mic.html" })).error, "key");
+  assert.equal(state.sent.length, 0);
 });

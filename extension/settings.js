@@ -4,14 +4,9 @@ const copy = {
   heading: tr("Preferências", "Settings"),
   compactLabel: tr("Usar botão só com ícone", "Use an icon-only button"),
   connection: tr("Conexão com a OpenAI", "OpenAI connection"),
-  setup: tr(
-    "Instale o auxiliar uma vez para guardar a chave neste computador. Na pasta do projeto, execute o comando abaixo e depois clique em Verificar instalação.",
-    "Install the helper once to keep the key on this computer. Run this command from the project folder, then choose Check installation.",
-  ),
-  check: tr("Verificar instalação", "Check installation"),
   keyLabel: tr("Chave de API da OpenAI", "OpenAI API key"),
   changeKey: tr("Trocar chave", "Change key"),
-  saveKey: tr("Salvar chave neste computador", "Save key on this computer"),
+  saveKey: tr("Salvar chave", "Save key"),
   cancelKey: tr("Cancelar", "Cancel"),
   openKeys: tr("Criar uma chave na OpenAI ↗", "Create an OpenAI API key ↗"),
   writing: tr("Preferências de escrita", "Writing preferences"),
@@ -23,8 +18,8 @@ const copy = {
   ),
   privacy: tr("Dados usados a cada pedido", "Data used for each request"),
   privacyText: tr(
-    "Quando você pede ideias, o auxiliar envia à sua conta de API da OpenAI o post, seu rascunho, sua orientação, os exemplos de voz e as opções da rodada anterior. O ditado envia a gravação para transcrever. A API pode cobrar pelo uso. As preferências ficam neste navegador.",
-    "When you ask for ideas, the helper sends the post, draft, direction, voice examples and previous options to your OpenAI API account. Dictation sends the recording for transcription. API usage may incur charges. Preferences stay in this browser.",
+    "Quando você pede ideias, o AngleTap envia à sua conta de API da OpenAI o post, seu rascunho, sua orientação, os exemplos de voz e as opções da rodada anterior. O ditado envia a gravação para transcrever. A API pode cobrar pelo uso. As preferências ficam neste navegador.",
+    "When you ask for ideas, AngleTap sends the post, draft, direction, voice examples and previous options to your OpenAI API account. Dictation sends the recording for transcription. API usage may incur charges. Preferences stay in this browser.",
   ),
   imageLabel: tr("Fotos públicas do post enviadas à OpenAI", "Public post photos sent to OpenAI"),
   noPhotos: tr("Nenhuma", "None"),
@@ -40,7 +35,6 @@ const copy = {
 Object.entries(copy).forEach(([id, value]) => {
   $(id).textContent = value;
 });
-$("command").textContent = "python3 native/setup.py " + chrome.runtime.id;
 async function loadPrefs() {
   const prefs = await chrome.storage.local.get(defaults);
   $("photos").value = prefs.image ? (prefs.allPhotos ? "all" : "first") : "off";
@@ -63,21 +57,18 @@ $("prefs").addEventListener("submit", async (e) => {
 });
 async function connectionStatus() {
   const result = await chrome.runtime.sendMessage({ op: "status" }).catch(() => ({ error: "host" }));
-  const installed = result.ready || ["key", "permissions"].includes(result.error);
-  $("install").hidden = installed;
   $("changeKey").hidden = !result.ready;
-  $("keyForm").hidden = !installed;
+  $("keyForm").hidden = false;
   $("secret").value = "";
   $("secret").readOnly = Boolean(result.ready);
   $("secret").placeholder = result.ready ? "••••••••••••" : "sk-…";
   $("saveKey").hidden = Boolean(result.ready);
   $("cancelKey").hidden = true;
   $("health").textContent = result.ready
-    ? tr("Chave configurada neste computador.", "Key configured on this computer.")
-    : result.error === "key" ? tr("Auxiliar pronto. Cole sua chave abaixo.", "Helper ready. Enter your key below.")
+    ? tr("Chave configurada neste perfil do Chrome.", "Key configured in this Chrome profile.")
+    : result.error === "key" ? tr("Cole sua chave para usar a API da OpenAI neste perfil do Chrome.", "Paste your key to use the OpenAI API in this Chrome profile.")
     : errorText(result.error);
 }
-$("check").onclick = connectionStatus;
 $("changeKey").onclick = () => {
   $("secret").readOnly = false;
   $("secret").placeholder = "sk-…";

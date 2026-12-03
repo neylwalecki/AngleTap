@@ -11,12 +11,8 @@ const defaults = {
 };
 const errors = {
   keyFormat: tr("Confira o formato da chave de API.", "Check the API key format."),
-  host: tr("Configure o auxiliar local nas preferências.", "Set up the local helper in Settings."),
-  key: tr("Configure sua chave no auxiliar local.", "Set up your key in the local helper."),
-  permissions: tr(
-    "A chave precisa de permissão 600. Confira o README.",
-    "The key file needs mode 600. See the README.",
-  ),
+  host: tr("Recarregue a extensão e tente novamente.", "Reload the extension and try again."),
+  key: tr("Cole sua chave da OpenAI nas Preferências.", "Enter your OpenAI API key in Settings."),
   auth: tr(
     "A OpenAI recusou a chave ou o acesso ao modelo.",
     "OpenAI declined the key or model access.",

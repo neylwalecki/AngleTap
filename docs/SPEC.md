@@ -47,7 +47,7 @@ Ficam para uma decisão posterior histórico, integração com outras redes, out
 
 ## Distribuição e engenharia
 
-Extensão Chrome Manifest V3 e auxiliar local via Native Messaging. O Chrome inicia o auxiliar sob demanda. A pessoa cadastra ou troca sua chave nas Preferências. O auxiliar guarda a chave em um arquivo de acesso restrito ao usuário. Cada instalação OSS usa a própria conta de API. Chrome desktop em macOS e Linux são alvos iniciais. A primeira entrega é local, com README de instalação, diagnóstico sem consumo e teste sem chave. A escolha de licença e a publicação do repositório ficam para decisão do mantenedor. [Native Messaging](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging) · [Proteção da chave](https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety)
+Extensão Chrome Manifest V3. A pessoa cadastra ou troca a própria chave nas Preferências. O processo de segundo plano envia os pedidos diretamente à OpenAI. A chave fica no IndexedDB da extensão, restrita à origem da extensão no perfil do Chrome. As preferências de escrita continuam no armazenamento local existente. A instalação requer somente o Chrome desktop. A escolha de licença e a publicação do repositório ficam para decisão do mantenedor. [Proteção da chave](https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety)
 
 ## Aceite
 
