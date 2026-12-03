@@ -1,6 +1,8 @@
 document.documentElement.lang = pt ? "pt-BR" : "en";
 const $ = (id) => document.getElementById(id);
 const copy = {
+  heading: tr("Preferências", "Settings"),
+  compactLabel: tr("Usar botão só com ícone", "Use an icon-only button"),
   connection: tr("Conexão com a OpenAI", "OpenAI connection"),
   setup: tr(
     "Na pasta do projeto, execute o comando abaixo no terminal. Cole a chave quando o auxiliar pedir. Depois, confira a conexão.",
@@ -39,11 +41,12 @@ async function loadPrefs() {
   const prefs = await chrome.storage.local.get(defaults);
   $("language").value = prefs.language;
   $("voice").value = prefs.voice;
-  for (const field of ["image", "comments", "agreed"]) $(field).checked = prefs[field];
+  for (const field of ["image", "comments", "agreed", "iconOnly"]) $(field).checked = prefs[field];
 }
 $("prefs").addEventListener("submit", async (e) => {
   e.preventDefault();
   await chrome.storage.local.set({
+    iconOnly: $("iconOnly").checked,
     language: $("language").value,
     voice: $("voice").value.trim(),
     comments: $("comments").checked,

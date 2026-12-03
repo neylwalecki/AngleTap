@@ -1,10 +1,19 @@
 :root {
   color-scheme: light dark;
   font:
-    16px/1.55 system-ui,
+    15px/1.55 -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
     sans-serif;
-  color: light-dark(#192b25, #e2ece7);
-  background: light-dark(#f8faf8, #141b18);
+  --page: light-dark(#fcf9f6, #1b181a);
+  --surface: light-dark(#fffefd, #252124);
+  --ink: light-dark(#33252c, #f9efe9);
+  --soft: light-dark(#655b60, #d0c4c7);
+  --line: light-dark(#ded6d4, #50474b);
+  --tint: light-dark(#ffead7, #483428);
+  --focus: light-dark(#a43806, #ffa775);
+  color: var(--ink);
+  background: var(--page);
 }
 * {
   box-sizing: border-box;
@@ -13,104 +22,140 @@ body {
   margin: 0;
 }
 main {
-  max-width: 700px;
-  margin: 42px auto;
-  padding: 0 24px 36px;
+  max-width: 720px;
+  margin: 32px auto;
+  padding: 0 24px 38px;
 }
 header {
   display: flex;
   align-items: center;
-  gap: 12px;
-  border-bottom: 1px solid #80808055;
-  padding-bottom: 16px;
+  gap: 18px;
+  border-bottom: 1px solid var(--line);
+  padding: 0 0 18px;
 }
-.brand {
-  display: grid;
-  place-items: center;
-  height: 34px;
-  width: 34px;
-  border-radius: 10px;
-  background: #185546;
-  color: #fff;
-  font-weight: 700;
+.wordmark {
+  display: block;
+  width: 142px;
+  height: auto;
+}
+@media (prefers-color-scheme: dark) {
+  header .wordmark {
+    background: #fff5ed;
+    border-radius: 7px;
+    padding: 5px 8px;
+  }
 }
 h1 {
+  font-size: 16px;
+  color: var(--soft);
+  font-weight: 550;
+  border-left: 1px solid var(--line);
+  padding-left: 18px;
   margin: 0;
-  font-size: 1.6rem;
-  letter-spacing: -0.04em;
 }
 h2 {
-  font-size: 1.12rem;
-  margin: 24px 0 8px;
+  font-size: 20px;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+  margin: 26px 0 10px;
+}
+.connection {
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+}
+p {
+  margin: 8px 0;
+  color: var(--soft);
 }
 label {
   display: block;
   margin: 12px 0;
 }
-select,
-textarea,
 input,
-button {
+button,
+select,
+textarea {
   font: inherit;
 }
 textarea,
-select {
+select,
+button {
+  border-radius: 9px;
+  padding: 8px 12px;
+}
+select,
+textarea {
   display: block;
-  padding: 8px;
-  border-radius: 6px;
-  border: 1px solid #80808080;
-  background: Canvas;
-  color: CanvasText;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  margin-top: 5px;
+  max-width: 100%;
 }
 textarea {
   width: 100%;
+  min-height: 5em;
+  resize: vertical;
 }
-p {
-  margin: 8px 0;
+input[type="checkbox"] {
+  accent-color: #bd420b;
+}
+button {
+  border: 1px solid transparent;
+  background: #ff731e;
+  color: #29180d;
+  font-weight: 650;
+  cursor: pointer;
+}
+button.secondary {
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--ink);
+  font-weight: 500;
+}
+button:hover {
+  border-color: var(--focus);
+}
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 code {
   display: block;
-  padding: 10px;
-  background: light-dark(#e5eee9, #28332e);
   overflow-wrap: anywhere;
-  border-radius: 6px;
+  padding: 11px 14px;
+  font-size: 13px;
+  background: var(--tint);
+  border-radius: 8px;
 }
-button {
-  border: 0;
-  border-radius: 7px;
-  padding: 8px 14px;
-  background: light-dark(#185546, #b9e5d3);
-  color: light-dark(white, #13392a);
+.appearance {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 9px;
   cursor: pointer;
 }
-button:disabled {
-  opacity: 0.5;
-  cursor: default;
+.appearance input {
+  margin-left: auto;
 }
-button.secondary {
-  background: transparent;
-  color: inherit;
-  border: 1px solid #80808080;
+[role="status"]:not(:empty) {
+  display: inline-block;
+  margin: 5px 0;
+  font-size: 13px;
+  color: var(--soft);
 }
-button:focus-visible,
-textarea:focus-visible,
-select:focus-visible {
-  outline: 2px solid #39977d;
-  outline-offset: 2px;
-}
-[role="status"] {
-  min-height: 1.4em;
-}
-small {
-  display: block;
-}
-.actions {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  flex-wrap: wrap;
-}
-.compact {
-  margin: 18px auto;
-  padding: 0 18px;
+@media (max-width: 480px) {
+  main {
+    padding-inline: 16px;
+    margin: 20px auto;
+  }
+  header {
+    gap: 12px;
+  }
+  .wordmark {
+    width: 118px;
+  }
 }

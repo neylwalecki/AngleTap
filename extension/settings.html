@@ -5,17 +5,21 @@
     content="width=device-width, initial-scale=1"
   /><title>AngleTap</title
   ><link rel="stylesheet" href="pages.css" />
+  <link rel="icon" href="brand/icon-32.png" />
   <main>
     <header>
-      <span class="brand" aria-hidden="true">A</span>
-      <h1>AngleTap</h1>
+      <img class="wordmark" src="brand/angletap.png" alt="AngleTap" />
+      <h1 id="heading"></h1>
     </header>
-    <h2 id="connection"></h2>
-    <p id="setup"></p>
-    <code id="command"></code>
-    <p><button id="check" type="button" class="secondary"></button></p>
-    <div role="status" id="health"></div>
-    <button type="button" id="allowMic" class="secondary"></button> <span role="status" id="micStatus"></span>
+    <section class="connection">
+      <h2 id="connection"></h2>
+      <p id="setup"></p>
+      <code id="command"></code>
+      <p><button id="check" type="button" class="secondary"></button></p>
+      <div role="status" id="health"></div>
+      <button type="button" id="allowMic" class="secondary"></button>
+      <span role="status" id="micStatus"></span>
+    </section>
     <form id="prefs">
       <h2 id="writing"></h2>
       <label
@@ -28,6 +32,10 @@
       >
       <label
         ><span id="voicelabel"></span><textarea id="voice" rows="3" maxlength="1500"></textarea>
+      </label>
+      <label class="appearance">
+        <img src="brand/icon-32.png" alt="" width="24" height="24" />
+        <span id="compactLabel"></span><input type="checkbox" id="iconOnly" />
       </label>
       <h2 id="privacy"></h2>
       <p id="privacyText"></p>

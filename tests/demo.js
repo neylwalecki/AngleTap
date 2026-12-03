@@ -5,9 +5,11 @@ const site = { hostname: "x.com", pathname: "/example/status/123" };
 const listeners = [];
 const requests = [];
 const prefs = { ...defaults, agreed: true, comments: true, image: true };
+let onPreferenceChange;
 const mock = {
-  storage: { local: { get: async () => prefs } },
+  storage: { local: { get: async () => prefs }, onChanged: { addListener(fn) { onPreferenceChange = fn; } } },
   runtime: {
+    getURL: (name) => new URL("../extension/" + name, document.baseURI).href,
     onMessage: {
       addListener(fn) {
         listeners.push(fn);
@@ -28,9 +30,9 @@ const mock = {
             ],
           ]
         : [
-            ["Timing", "“Post-quantum” sounds futuristic until you get to “as soon as possible.”"],
-            ["Signatories", "That’s quite a group to get on the same page."],
-            ["Question", "Which part of the migration is proving hardest to get started?"],
+            [tr("O prazo", "Timing"), "“Post-quantum” sounds futuristic until you get to “as soon as possible.”"],
+            [tr("Quem assinou", "Signatories"), "That’s quite a group to get on the same page."],
+            [tr("Curiosidade", "Question"), "Which part of the migration is proving hardest to get started?"],
           ];
       if (msg.direction)
         examples = br
@@ -40,9 +42,9 @@ const mock = {
               ["Detalhe", "Fiquei curioso para ver o que vocês apagaram do primeiro desenho."],
             ]
           : [
-              ["Signatories", "Imagine finding a meeting time that worked for that list."],
-              ["Question", "Who made the first call to get that group together?"],
-              ["Observation", "Getting those names on one page feels like a milestone on its own."],
+              [tr("Quem assinou", "Signatories"), "Imagine finding a meeting time that worked for that list."],
+              [tr("Curiosidade", "Question"), "Who made the first call to get that group together?"],
+              [tr("Observação", "Observation"), "Getting those names on one page feels like a milestone on its own."],
             ];
       const n = msg.count === "auto" ? (/duas|two/.test(msg.direction) ? 2 : 3) : msg.count;
       return { options: examples.slice(0, n).map(([label, text]) => ({ label, text })) };
@@ -54,7 +56,7 @@ function render() {
   site.hostname = mode === "comment" ? "www.linkedin.com" : "x.com";
   site.pathname = mode === "comment" ? "/feed/update/urn:li:activity:123" : "/example/status/123";
   const xPost =
-    '<article data-testid="tweet"><b>Cloudflare</b><p lang="en" data-testid="tweetText">Joint statement from Amazon, Anthropic, Apple, Cloudflare, Google, Microsoft, OpenAI, and Oracle on transition to post-quantum cryptography. We support accelerating the migration as soon as possible.</p></article>';
+    '<article data-testid="tweet"><b data-testid="User-Name">Cloudflare @Cloudflare</b><p lang="en" data-testid="tweetText">Joint statement from Amazon, Anthropic, Apple, Cloudflare, Google, Microsoft, OpenAI, and Oracle on transition to post-quantum cryptography. We support accelerating the migration as soon as possible.</p></article>';
   const editor =
     '<div role="textbox" contenteditable="true" aria-label="Rascunho" data-testid="tweetTextarea_0">Holy moly!</div>';
   if (mode === "quote")

@@ -51,7 +51,10 @@ function createAngleContext(page) {
     const body = root.querySelector(postSelector) || root.querySelector("[lang]");
     const text = read(body);
     const stamp = root.querySelector("time")?.closest("a[href]")?.pathname;
-    return { post: text, lang: body?.getAttribute("lang"), ...picture, root, key: stamp || "" };
+    const account = stamp?.match(/^\/([a-z0-9_]{1,15})\/status\//i)?.[1];
+    const author = account ? "@" + account :
+      elementText(root, '[data-testid="User-Name"]').match(/(?:^|\s)(@[a-z0-9_]{1,15})\b/i)?.[1];
+    return { post: text, author, lang: body?.getAttribute("lang"), ...picture, root, key: stamp || "" };
   }
   function onAction(e) {
     if (!isX() || !(e.target instanceof Element)) return;
@@ -199,6 +202,7 @@ function createAngleContext(page) {
     return {
       mode,
       language,
+      author: source?.author || "",
       key: page.pathname + "|" + (source?.key || ""),
       post: ((source?.post || "") + caption).trim().slice(0, 6000),
       image: source?.image || "",

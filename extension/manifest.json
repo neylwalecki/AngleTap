@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "AngleTap",
   "description": "Find your angle when replying on X or LinkedIn. Draft, refine by voice or text, and choose what to say.",
-  "version": "0.1.3",
+  "version": "0.2.0",
   "minimum_chrome_version": "116",
   "permissions": ["storage", "nativeMessaging", "offscreen"],
   "background": {
@@ -17,7 +17,11 @@
   ],
   "options_page": "settings.html",
   "action": {
-    "default_title": "AngleTap settings"
+    "default_title": "AngleTap settings",
+    "default_icon": {
+      "16": "brand/icon-16.png",
+      "32": "brand/icon-32.png"
+    }
   },
   "commands": {
     "open-angletap": {
@@ -26,5 +30,17 @@
       },
       "description": "Open AngleTap for the current editor"
     }
-  }
+  },
+  "icons": {
+    "16": "brand/icon-16.png",
+    "32": "brand/icon-32.png",
+    "48": "brand/icon-48.png",
+    "128": "brand/icon-128.png"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": ["brand/angletap.png", "brand/icon-48.png"],
+      "matches": ["https://x.com/*", "https://www.linkedin.com/*"]
+    }
+  ]
 }

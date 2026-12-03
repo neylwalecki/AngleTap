@@ -50,7 +50,7 @@
           " got=" +
           JSON.stringify(editor().innerText),
       );
-      const direction = shadow.querySelector(".panel > textarea");
+      const direction = shadow.querySelector(".compose textarea");
       direction.value = "quero falar dos detalhes";
       const n = shadow.querySelectorAll("select")[1];
       n.value = "2";
@@ -174,7 +174,16 @@
     btn(inline, ".choice").click();
     await wait();
     check(inlineReply.querySelector('[data-testid="toolBar"]') && editor().innerText.toLowerCase().includes("post-quantum"), "Insert into expanding X editor");
-    check(current() === inline && Math.abs(left() - compactLeft) < 2, "Trigger moved on expansion");
+    check(current() === inline && !btn(inline, ".panel").hidden, "Panel lost on expansion");
+    check(btn(inline, ".ref-value").textContent === "@Cloudflare", "Reference author");
+    btn(inline, ".reference").click();
+    check(!btn(inline, ".source").hidden, "Source disclosure");
+    btn(inline, ".tools button:last-child").click();
+    check(Math.abs(left() - compactLeft) < 2, "Trigger moved on expansion");
+    onPreferenceChange({ iconOnly: { newValue: true } }, "local");
+    check(trigger.classList.contains("compact") && trigger.offsetWidth <= 40 && trigger.getAttribute("aria-label"), "Compact launcher");
+    trigger.click();
+    check(!btn(inline, ".panel").hidden, "Icon-only launcher did not reopen panel");
     check(requests.length === beforeRequests + 1, "Expansion repeated generation");
     result.dataset.qa = "PASS";
     result.textContent = "PASS";

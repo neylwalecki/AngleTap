@@ -1,6 +1,13 @@
 const pt = (navigator.languages?.[0] || navigator.language || "en").toLowerCase().startsWith("pt");
 const tr = (br, en) => (pt ? br : en);
-const defaults = { language: "auto", voice: "", comments: false, image: false, agreed: false };
+const defaults = {
+  iconOnly: false,
+  language: "auto",
+  voice: "",
+  comments: false,
+  image: false,
+  agreed: false,
+};
 const errors = {
   host: tr("Configure o auxiliar local nas preferências.", "Set up the local helper in Settings."),
   key: tr("Configure sua chave no auxiliar local.", "Set up your key in the local helper."),

@@ -7,26 +7,86 @@ function startAngleTap(AngleContext, api) {
     reply: tr("Responder no X", "Reply on X"),
     comment: tr("Comentar no LinkedIn", "Comment on LinkedIn"),
   };
+  let iconOnly = false;
+  const initialAppearance = api.storage.local.get({ iconOnly: false });
+  const brandUrl = api.runtime.getURL("brand/angletap.png");
+  const markUrl = api.runtime.getURL("brand/icon-48.png");
   const styles = `
-    :host{display:block;clear:both;margin:6px 0;color-scheme:light dark;font:14px/1.45 system-ui,sans-serif;color:CanvasText;text-align:start}
-    *{box-sizing:border-box} [hidden]{display:none!important} button,select,textarea,input{font:inherit;color:inherit}
-    button,select{cursor:pointer;border:1px solid color-mix(in srgb,CanvasText 23%,transparent);background:Canvas;border-radius:7px;padding:6px 10px}
-    button:hover{border-color:#568778} :focus-visible{outline:2px solid #39a48c;outline-offset:2px}
-    .trigger{font-weight:650;font-size:13px;letter-spacing:.01em;border-radius:2em;padding:5px 12px}
-    .panel{background:Canvas;border:1px solid color-mix(in srgb,CanvasText 22%,transparent);border-radius:12px;padding:14px;max-width:600px;box-shadow:0 4px 16px #0001;margin-top:6px}
-    .bar,.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap} .bar{justify-content:space-between}
-    .small,summary{font-size:12px} summary{cursor:pointer;overflow-wrap:anywhere;margin:7px 0}
-    textarea{display:block;width:100%;resize:vertical;padding:8px;border-radius:7px;border:1px solid color-mix(in srgb,CanvasText 25%,transparent);background:Canvas}
-    .options{display:grid;gap:6px;margin:8px 0}.choice{text-align:start;white-space:pre-wrap;padding:8px 10px}.choice b{display:block;font-size:12px;color:light-dark(#246656,#89cebc);margin-bottom:2px}
-    .primary{background:light-dark(#165648,#a2dfcc);color:light-dark(white,#113c32);font-weight:650}
-    .row{margin:7px 0}.status{font-size:13px;margin:5px 0;overflow-wrap:anywhere}.subtle{font-size:12px}
-    .foot{margin-top:10px}.icon{display:inline-flex;align-items:center;gap:5px} svg{width:15px;height:15px}
-    .progress{display:flex;align-items:center;gap:8px;font-weight:600;color:light-dark(#165648,#a2dfcc);margin:8px 0}
+    :host {--brand:url("${brandUrl}");--mark:url("${markUrl}")}
+    :host {
+      display:block; clear:both; min-width:0; margin:6px 0; color-scheme:light dark;
+      font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; text-align:start;
+      --surface:#fffeff; --ink:#30242c; --soft:#655960; --line:#dcd5d6; --hover:#f6f1ee;
+      --peach:#ffead4; --rose:#fae3e9; --cream:#fff0e5; --card-ink:#422536;
+      --accent:#ff6a19; --focus:#a63908; --pill:#fff6ee; --pill-line:#f4cbb5;
+    }
+    @media(prefers-color-scheme:dark) {
+      :host {--surface:#211e20;--ink:#f7efeb;--soft:#c8bec2;--line:#4c4448;--hover:#352c2f;
+        --peach:#483324;--rose:#422c35;--cream:#3a302b;--card-ink:#fff0e4;
+        --accent:#ff894a;--focus:#ffad80;--pill:#fff1e8;--pill-line:#a5755d}
+      .bar .brand::after {content:"";position:absolute;inset:0;background:var(--brand) center/contain no-repeat;filter:brightness(0) invert(1);clip-path:inset(0 0 0 26%)}
+    }
+    *,*::before,*::after{box-sizing:border-box}
+    [hidden]{display:none!important}
+    button,select,textarea,input{font:inherit;color:inherit}
+    button,select{border:1px solid var(--line);border-radius:9px;background:var(--surface);cursor:pointer}
+    button{padding:6px 10px} button:disabled{cursor:default}
+    button:hover:not(:disabled),select:hover{border-color:var(--soft)}
+    :focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+    .brand{position:relative;display:block;flex:none;width:112px;height:23px;background:var(--brand) center/contain no-repeat}
+    .trigger{display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:4px 13px;
+      border:1px solid var(--pill-line);border-radius:99px;background:var(--pill)}
+    .trigger .brand{width:87px;height:19px}
+    .trigger.compact{width:34px;padding:4px}
+    .trigger.compact .brand{width:24px;height:24px;background-image:var(--mark)}
+    .panel{container-type:inline-size;max-width:680px;min-width:0;padding:clamp(12px,2vw,16px);
+      color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:16px;
+      box-shadow:0 3px 14px #23121d0b}
+    .panel:focus{outline:none}
+    .bar,.row,.compose,.tools{display:flex;align-items:center}
+    .bar{gap:9px;min-height:28px;margin-bottom:12px}
+    .tools{margin-inline-start:auto;gap:1px}
+    .tool,.icon,.reference{border:0;background:transparent;color:var(--soft)}
+    .tool{display:grid;place-items:center;width:30px;height:30px;padding:5px}
+    .tool:hover,.icon:hover,.reference:hover{color:var(--ink);background:var(--hover)}
+    svg{display:block;width:17px;height:17px;flex:none}
+    .reference{min-width:0;text-align:start;padding:3px 6px 3px 10px;border-inline-start:1px solid var(--line);
+      border-radius:0;font-size:13px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+    .ref-value{color:var(--ink)} .ref-value.author{color:light-dark(#0774a5,#7dd4f9)}
+    .reference[aria-expanded=true]{text-decoration:underline;text-underline-offset:3px}
+    .source{margin:0 0 12px;padding:9px;background:var(--hover);border-radius:9px}
+    textarea{display:block;min-width:0;width:100%;resize:vertical;padding:8px;background:var(--surface);border:1px solid var(--line);border-radius:8px}
+    .row{gap:7px;flex-wrap:wrap}
+    .source label{display:inline-flex;align-items:center;gap:4px;font-size:12px;margin-top:6px}
+    .source select{margin-bottom:6px}
+    input[type=checkbox]{accent-color:var(--focus)}
+    .options{display:grid;gap:4px;margin:0 0 12px}
+    .options:empty,.status:empty,.foot:not(:has(button:not([hidden]))){display:none}
+    .choice{display:block;width:100%;text-align:start;white-space:pre-wrap;overflow-wrap:anywhere;
+      padding:9px 14px 10px;border:1px solid transparent;border-radius:11px;background:var(--peach);color:var(--card-ink);line-height:1.4;font-size:15px}
+    .choice:nth-child(3n+2){background:var(--rose)} .choice:nth-child(3n){background:var(--cream)}
+    .choice b{display:block;font-size:12px;font-weight:700;margin-bottom:3px}
+    .choice:hover:not(:disabled){border-color:color-mix(in srgb,var(--card-ink) 35%,transparent)}
+    .compose{align-items:center;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+    .compose:focus-within{outline:2px solid var(--focus);outline-offset:1px}
+    .compose textarea{border:0;border-radius:0;padding:9px 11px;resize:none;line-height:1.4;max-height:8em;field-sizing:content}
+    .compose textarea:focus-visible{outline:0}
+    .icon{display:inline-flex;align-items:center;gap:5px;flex:none;max-width:49%;padding:6px 9px;min-height:32px;font-size:13px}
+    .mic-active{color:var(--focus);font-weight:650}
+    .controls{margin-top:8px}
+    select{padding:6px;max-width:100%;min-height:34px;color:var(--soft);font-size:13px}
+    .primary{margin-inline-start:auto;background:var(--accent);color:#27190f;border:1px solid transparent;
+      font-weight:700;min-height:35px;padding:6px 15px}
+    .primary:hover:not(:disabled){background:#ff823d}
+    .status,.foot,.confirm{font-size:13px;margin:7px 0;color:var(--soft);overflow-wrap:anywhere}
+    .progress{display:flex;align-items:center;gap:8px;font-weight:600;color:var(--focus);margin:10px 0}
     .progress::before,.primary:disabled[data-loading]::before{content:"";display:inline-block;width:1em;height:1em;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
     .primary[data-loading]::before{vertical-align:-.12em;margin-right:6px}
-    @keyframes spin{to{transform:rotate(1turn)}} @media(prefers-reduced-motion:reduce){.progress::before,.primary::before{animation:none!important}}
-    button:disabled{cursor:default}.mic-active{font-weight:650}
-    input[type=checkbox]{width:auto}.row label{display:inline-flex;align-items:center;gap:4px}
+    @keyframes spin{to{transform:rotate(1turn)}}
+    @media(prefers-reduced-motion:reduce){.progress::before,.primary::before{animation:none!important}}
+    @container(max-width:380px){.bar{gap:4px}.bar .brand{width:83px}.ref-label{display:none}.choice{padding:9px 11px}.controls{gap:5px}.primary{padding:6px 10px}}
+    @container(max-width:305px){.primary{width:100%}}
+    @container(max-width:275px){.reference{padding-inline:4px}.bar .brand{width:66px}}
   `;
   function make(tag, text, parent, cls) {
     const el = document.createElement(tag);
@@ -126,16 +186,50 @@ function startAngleTap(AngleContext, api) {
       inserted: null,
     };
     states.set(editor, state);
-    const trigger = button(shadow, "AngleTap", () => toggle(true), "trigger");
+    const trigger = button(shadow, "", () => toggle(true), "trigger");
+    trigger.title = tr("Abrir AngleTap", "Open AngleTap");
+    trigger.setAttribute("aria-label", trigger.title);
     trigger.setAttribute("aria-expanded", "false");
+    make("span", "", trigger, "brand").setAttribute("aria-hidden", "true");
+    state.setIconOnly = (value) => trigger.classList.toggle("compact", value);
+    state.setIconOnly(iconOnly);
     const panel = make("section", "", shadow, "panel");
     panel.hidden = true;
-    panel.setAttribute("aria-label", "AngleTap");
+    panel.tabIndex = -1;
+    panel.setAttribute("aria-label", "AngleTap · " + label[source.mode]);
     const header = make("div", "", panel, "bar");
-    const title = make("strong", label[source.mode], header);
+    make("span", "", header, "brand").setAttribute("aria-hidden", "true");
+    const summary = button(header, "", () => setSourceOpen(details.hidden), "reference");
+    summary.setAttribute("aria-expanded", "false");
+    make("span", tr("Referência · ", "Source · "), summary, "ref-label");
+    const refValue = make("span", "", summary, "ref-value");
+    const tools = make("div", "", header, "tools");
+    function tool(name, path, action) {
+      const el = button(tools, "", action, "tool");
+      el.setAttribute("aria-label", name);
+      el.title = name;
+      el.innerHTML =
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        path +
+        "</svg>";
+    }
+    tool(
+      tr("Preferências", "Settings"),
+      '<path d="m9.5 3 .7-1h3.6l.7 2.3 2 .9 2.2-.5 1.8 3-1.6 1.8.2 2.3 1.5 1.8-1.8 3.2-2.3-.4-2 .9-.8 2.4h-3.5l-.8-2.4-2-.9-2.3.4-1.8-3.2 1.6-1.8.1-2.3-1.5-1.8 1.8-3 2.2.5 1.9-.9z"/><circle cx="12" cy="11" r="3"/>',
+      () => send({ op: "settings" }),
+    );
+    tool(tr("Fechar", "Close"), '<path d="m6 6 12 12M18 6 6 18"/>', () => toggle(false));
+    const details = make("div", "", panel, "source");
+    details.id = "reference";
+    summary.setAttribute("aria-controls", details.id);
+    details.hidden = true;
+    function setSourceOpen(open) {
+      details.hidden = !open;
+      summary.setAttribute("aria-expanded", String(open));
+    }
     if (source.manual) {
       const mode = select(
-        header,
+        details,
         tr("Ação", "Action"),
         [
           ["quote", label.quote],
@@ -145,20 +239,9 @@ function startAngleTap(AngleContext, api) {
       );
       mode.addEventListener("change", () => {
         state.source.mode = mode.value;
-        title.textContent = label[mode.value];
+        panel.setAttribute("aria-label", "AngleTap · " + label[mode.value]);
       });
     }
-    button(
-      header,
-      tr("Fechar", "Close"),
-      () => {
-        toggle(false);
-        editor.focus();
-      },
-      "small",
-    );
-    const details = make("details", "", panel);
-    const summary = make("summary", "", details);
     const sourceInput = input(
       details,
       tr("Texto do post de referência", "Source post text"),
@@ -180,20 +263,26 @@ function startAngleTap(AngleContext, api) {
     progress.setAttribute("role", "status");
     progress.hidden = true;
     const opts = make("div", "", panel, "options");
+    opts.setAttribute("role", "group");
+    opts.setAttribute("aria-live", "polite");
+    opts.setAttribute(
+      "aria-label",
+      tr("Sugestões para inserir no rascunho", "Ideas to insert into your draft"),
+    );
     const status = make("div", "", panel, "status");
     status.setAttribute("role", "status");
+    const compose = make("div", "", panel, "compose");
     const direction = input(
-      panel,
+      compose,
       tr("Quer seguir por outro caminho?", "Want to take a different angle?"),
       1000,
-      2,
+      1,
     );
-    const controls = make("div", "", panel, "row");
-    const mic = button(controls, "", dictate, "icon");
+    const mic = button(compose, "", dictate, "icon");
     mic.innerHTML =
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-4 0h8"/></svg>';
     const micLabel = make("span", tr("Ditar", "Dictate"), mic);
-    const cancelMic = button(controls, tr("Cancelar ditado", "Cancel dictation"), () =>
+    const cancelMic = button(panel, tr("Cancelar ditado", "Cancel dictation"), () =>
       endDictation(),
     );
     cancelMic.hidden = true;
@@ -203,6 +292,7 @@ function startAngleTap(AngleContext, api) {
     recovered.readOnly = true;
     recovered.hidden = true;
     let session;
+    const controls = make("div", "", panel, "row controls");
     const language = select(
       controls,
       tr("Idioma da sugestão", "Suggestion language"),
@@ -217,7 +307,7 @@ function startAngleTap(AngleContext, api) {
       controls,
       tr("Quantidade de sugestões", "Number of suggestions"),
       [
-        ["auto", tr("Automático · até 3", "Auto · up to 3")],
+        ["auto", tr("Até 3", "Up to 3")],
         ...[1, 2, 3].map((n) => [
           String(n),
           String(n) + (n === 1 ? tr(" ideia", " idea") : tr(" ideias", " ideas")),
@@ -234,8 +324,7 @@ function startAngleTap(AngleContext, api) {
       "subtle",
     );
     undo.hidden = true;
-    button(foot, tr("Preferências", "Settings"), () => send({ op: "settings" }), "subtle");
-    const confirm = make("div", "", panel, "row");
+    const confirm = make("div", "", panel, "row confirm");
     const pendingText = make("span", "", confirm, "small");
     let pending;
     button(confirm, tr("Substituir", "Replace"), () => {
@@ -352,11 +441,14 @@ function startAngleTap(AngleContext, api) {
         known && sourceInput.value === state.source.post
           ? tr("Auto · ", "Auto · ") + (known === "en" ? "English" : "Português")
           : tr("Idioma do post", "Post language");
-      summary.textContent =
-        tr("Referência", "Source") +
-        " · " +
-        (sourceInput.value.trim().slice(0, 86) ||
-          (state.source.image ? tr("Imagem", "Image") : tr("Informar post", "Enter post")));
+      const original = sourceInput.value.trim() === state.source.post;
+      const author = original && state.source.author;
+      refValue.textContent =
+        author ||
+        sourceInput.value.trim().slice(0, 86) ||
+        (state.source.image ? tr("Imagem", "Image") : tr("Informar post", "Enter post"));
+      refValue.classList.toggle("author", Boolean(author));
+      summary.title = label[state.source.mode] + " · " + refValue.textContent;
     }
     sourceInput.addEventListener("input", updatePreview);
     function refreshFlags(prefs) {
@@ -369,11 +461,14 @@ function startAngleTap(AngleContext, api) {
     }
     async function toggle(open) {
       panel.hidden = !open;
+      trigger.hidden = open;
       trigger.setAttribute("aria-expanded", String(open));
       if (!open) {
         endDictation();
+        trigger.focus({ preventScroll: true });
         return;
       }
+      panel.focus({ preventScroll: true });
       if (!loaded) showLoading(true);
       lastFocused = editor;
       const prefs = await api.storage.local.get(defaults);
@@ -394,7 +489,7 @@ function startAngleTap(AngleContext, api) {
       if (busy || session || !editor.isConnected) return;
       if (!sourceInput.value.trim() && !(useImage.checked && !useImage.disabled)) {
         showLoading(false);
-        details.open = true;
+        setSourceOpen(true);
         sourceInput.focus();
         status.textContent = errorText("context");
         return;
@@ -437,13 +532,11 @@ function startAngleTap(AngleContext, api) {
       pending = null;
       for (const option of result.options) {
         const choice = button(opts, "", () => use(option.text, false), "choice");
+        choice.title = tr("Inserir no rascunho", "Insert into draft");
         make("b", option.label, choice);
         choice.append(option.text);
       }
-      status.textContent = tr(
-        "Escolha uma ideia para inserir no rascunho.",
-        "Choose an idea to insert into your draft.",
-      );
+      status.textContent = "";
     }
     function use(value, restoring) {
       if (value == null || !editor.isConnected) return;
@@ -501,16 +594,16 @@ function startAngleTap(AngleContext, api) {
       if (e.key === "Escape") {
         e.stopPropagation();
         toggle(false);
-        editor.focus();
       }
     });
     updatePreview();
     state.update = (next) => {
       positionHost(host, editor);
+      const authorChanged = state.source.author !== next.author;
       state.source = next;
-      title.textContent = label[next.mode];
-      if (!sourceInput.value) {
-        sourceInput.value = next.post;
+      panel.setAttribute("aria-label", "AngleTap · " + label[next.mode]);
+      if (!sourceInput.value || authorChanged) {
+        if (!sourceInput.value) sourceInput.value = next.post;
         updatePreview();
       }
     };
@@ -575,6 +668,20 @@ function startAngleTap(AngleContext, api) {
         (visible.length === 1 && visible[0]);
       if (target) states.get(target)?.open();
     }
+  });
+  function setAppearance(value) {
+    iconOnly = value === true;
+    for (const state of states.values()) state.setIconOnly(iconOnly);
+  }
+  let appearanceChanged = false;
+  api.storage.onChanged.addListener((changes, area) => {
+    if (area === "local" && changes.iconOnly) {
+      appearanceChanged = true;
+      setAppearance(changes.iconOnly.newValue);
+    }
+  });
+  initialAppearance.then((prefs) => {
+    if (!appearanceChanged) setAppearance(prefs.iconOnly);
   });
   scan();
 }
