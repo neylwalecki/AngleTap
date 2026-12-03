@@ -43,6 +43,11 @@ async function handle(msg, sender) {
   const fromSite = sender.frameId === 0 && site(sender.url) && sender.tab?.id != null;
   if (settings && msg.op === "setKey") return native({ op: "setKey", key: msg.key });
   if (settings && msg.op === "status") return native({ op: "status" });
+  // Open directly from the card's click, before an await loses user activation.
+  if (fromSite && msg.op === "openMicAccess") {
+    await chrome.sidePanel.open({ tabId: sender.tab.id });
+    return { ok: true };
+  }
   if (fromSite && msg.op === "settings") {
     await chrome.runtime.openOptionsPage();
     return {};
@@ -64,6 +69,15 @@ async function handle(msg, sender) {
       image: "",
       images: prefs.image ? (prefs.allPhotos ? images : images.slice(0, 1)) : [],
     });
+  }
+  if (fromSite && msg.op === "prepareMicAccess") {
+    const permission = await navigator.permissions?.query({ name: "microphone" }).catch(() => null);
+    const needsAccess = msg.retry === true || permission?.state !== "granted";
+    if (needsAccess) {
+      const tabId = sender.tab.id;
+      await chrome.sidePanel.setOptions({ tabId, path: "mic-access.html?tab=" + tabId, enabled: true });
+    }
+    return { needsAccess: Boolean(needsAccess) };
   }
   if (fromSite && msg.op === "mic") {
     await prepareRecorder();

@@ -13,7 +13,7 @@ const copy = {
   changeKey: tr("Trocar chave", "Change key"),
   saveKey: tr("Salvar chave neste computador", "Save key on this computer"),
   cancelKey: tr("Cancelar", "Cancel"),
-  allowMic: tr("Permitir microfone", "Allow microphone"),
+  openKeys: tr("Criar uma chave na OpenAI ↗", "Create an OpenAI API key ↗"),
   writing: tr("Preferências de escrita", "Writing preferences"),
   langlabel: tr("Idioma dos comentários", "Draft language"),
   auto: tr("Detectar pelo post", "Detect from post"),
@@ -66,8 +66,12 @@ async function connectionStatus() {
   const installed = result.ready || ["key", "permissions"].includes(result.error);
   $("install").hidden = installed;
   $("changeKey").hidden = !result.ready;
-  $("keyForm").hidden = !installed || result.ready;
-  $("cancelKey").hidden = !result.ready;
+  $("keyForm").hidden = !installed;
+  $("secret").value = "";
+  $("secret").readOnly = Boolean(result.ready);
+  $("secret").placeholder = result.ready ? "••••••••••••" : "sk-…";
+  $("saveKey").hidden = Boolean(result.ready);
+  $("cancelKey").hidden = true;
   $("health").textContent = result.ready
     ? tr("Chave configurada neste computador.", "Key configured on this computer.")
     : result.error === "key" ? tr("Auxiliar pronto. Cole sua chave abaixo.", "Helper ready. Enter your key below.")
@@ -75,7 +79,10 @@ async function connectionStatus() {
 }
 $("check").onclick = connectionStatus;
 $("changeKey").onclick = () => {
-  $("keyForm").hidden = false;
+  $("secret").readOnly = false;
+  $("secret").placeholder = "sk-…";
+  $("saveKey").hidden = false;
+  $("cancelKey").hidden = false;
   $("changeKey").hidden = true;
   $("secret").focus();
 };
@@ -86,7 +93,7 @@ $("cancelKey").onclick = () => {
 };
 $("keyForm").onsubmit = async (event) => {
   event.preventDefault();
-  if ($("saveKey").disabled) return;
+  if ($("saveKey").disabled || $("secret").readOnly) return;
   $("saveKey").disabled = true;
   $("cancelKey").disabled = true;
   const key = $("secret").value.trim();
@@ -103,19 +110,4 @@ $("keyForm").onsubmit = async (event) => {
   }
 };
 connectionStatus();
-$("allowMic").onclick = async () => {
-  try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    stream.getTracks().forEach((track) => track.stop());
-    $("micStatus").textContent = tr(
-      "Microfone liberado. Volte ao post e clique em Ditar.",
-      "Microphone ready. Return to the post and choose Dictate.",
-    );
-  } catch {
-    $("micStatus").textContent = tr(
-      "Confira o acesso ao microfone no Chrome e no sistema.",
-      "Check microphone access in Chrome and your system settings.",
-    );
-  }
-};
 loadPrefs();

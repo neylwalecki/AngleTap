@@ -16,6 +16,9 @@ function harness() {
     sent: [],
     contexts: [],
     creates: 0,
+    panels: [],
+    opened: [],
+    micPermission: "prompt",
   };
   const base = "chrome-extension://" + "a".repeat(32) + "/";
   const chrome = {
@@ -38,6 +41,10 @@ function harness() {
     storage: {
       local: { get: async () => state.prefs },
     },
+    sidePanel: {
+      setOptions: async (options) => state.panels.push(options),
+      open: async ({ tabId }) => state.opened.push(tabId),
+    },
     offscreen: {
       async createDocument(options) {
         state.creates++;
@@ -45,7 +52,8 @@ function harness() {
       },
     },
   };
-  vm.runInNewContext(source, { chrome, URL, crypto: webcrypto, Date });
+  const navigator = { permissions: { query: async () => ({ state: state.micPermission }) } };
+  vm.runInNewContext(source, { chrome, navigator, URL, crypto: webcrypto, Date });
   return {
     state,
     base,
@@ -100,4 +108,22 @@ test("photo consent and settings-only key changes", async () => {
   assert.equal((await send(change, sender)).error, "request");
   assert.equal(state.sent.length, 3);
   assert.equal((await send(change, { url: base + "settings.html" })).ready, true);
+});
+
+test("only a request from the post opens its prepared microphone panel", async () => {
+  const { state, send } = harness();
+  const prepare = { op: "prepareMicAccess" };
+  state.micPermission = "granted";
+  assert.equal((await send(prepare, sender)).needsAccess, false);
+  assert.equal(state.panels.length, 0);
+  state.micPermission = "prompt";
+  assert.equal((await send(prepare, sender)).needsAccess, true);
+  assert.equal(state.panels[0].path, "mic-access.html?tab=42");
+  assert.equal(state.panels[0].tabId, sender.tab.id);
+  assert.equal(state.opened.length, 0);
+  const open = { op: "openMicAccess" };
+  assert.equal((await send(open, { ...sender, frameId: 1 })).error, "request");
+  assert.equal((await send(open, sender)).ok, true);
+  assert.deepEqual(state.opened, [sender.tab.id]);
+  assert.equal(state.creates, 0);
 });

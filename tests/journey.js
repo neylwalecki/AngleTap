@@ -276,6 +276,56 @@
     btn(album, ".primary").click();
     await wait();
     check(requests.at(-1).images.length === 0, "Per-request media opt-out");
+    // A new installation asks only on Dictate. Cancel and denial keep the typed direction.
+    const normalSend = mock.runtime.sendMessage;
+    let opened = 0, recorderStarts = 0;
+    mock.runtime.sendMessage = async (msg) => {
+      if (msg.op === "prepareMicAccess") return { needsAccess: true };
+      if (msg.op === "openMicAccess") { opened++; return { ok: true }; }
+      if (msg.op === "mic") { recorderStarts++; return { ok: true }; }
+      return normalSend(msg);
+    };
+    render();
+    await wait();
+    const voice = current();
+    btn(voice, ".trigger").click();
+    await wait();
+    const field = btn(voice, ".compose");
+    const direction = field.querySelector("textarea");
+    direction.value = "Minha orientação";
+    const dictate = field.querySelector(".icon");
+    const cancel = field.querySelector(".mic-cancel");
+    check(opened === 0 && recorderStarts === 0, "Panel opening activated the microphone");
+    const attachPermission = () => {
+      let receive, close, requested = false;
+      micPanelListener({
+        name: "angletap-mic-access",
+        sender: { id: mock.runtime.id, url: mock.runtime.getURL("mic-access.html") + "?tab=42" },
+        onMessage: { addListener(fn) { receive = fn; } },
+        onDisconnect: { addListener(fn) { close = fn; } },
+        postMessage(msg) { requested = msg.request; },
+        disconnect() { close?.(); },
+      });
+      check(requested, "No permission handshake");
+      return receive;
+    };
+    dictate.click();
+    let respond = attachPermission();
+    cancel.click();
+    respond({ granted: true });
+    check(opened === 1 && recorderStarts === 0 && cancel.hidden, "Late permission started canceled take");
+    dictate.click();
+    attachPermission()({ error: "micPermission" });
+    check(field.querySelector(".mic-feedback").textContent && direction.value === "Minha orientação", "Permission denial recovery");
+    dictate.click();
+    attachPermission()({ granted: true });
+    await wait(1);
+    check(opened === 3 && recorderStarts === 1 && !cancel.hidden, "Permission did not resume the original take");
+    cancel.click();
+    dictate.click();
+    await wait(1);
+    check(opened === 3 && recorderStarts === 2, "Repeated permission after grant");
+    cancel.click();
     result.dataset.qa = "PASS";
     result.textContent = "PASS";
   } catch (e) {

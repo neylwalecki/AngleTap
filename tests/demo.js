@@ -5,11 +5,13 @@ const site = { hostname: "x.com", pathname: "/example/status/123" };
 const listeners = [];
 const requests = [];
 const prefs = { ...defaults, agreed: true, comments: true, image: true };
-let onPreferenceChange;
+let onPreferenceChange, micPanelListener;
 const mock = {
   storage: { local: { get: async () => prefs }, onChanged: { addListener(fn) { onPreferenceChange = fn; } } },
   runtime: {
+    id: "angletap-test",
     getURL: (name) => new URL("../extension/" + name, document.baseURI).href,
+    onConnect: { addListener(fn) { micPanelListener = fn; } },
     onMessage: {
       addListener(fn) {
         listeners.push(fn);

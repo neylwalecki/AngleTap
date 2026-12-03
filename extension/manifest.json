@@ -2,9 +2,9 @@
   "manifest_version": 3,
   "name": "AngleTap",
   "description": "Find your angle when replying on X or LinkedIn. Draft, refine by voice or text, and choose what to say.",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "minimum_chrome_version": "116",
-  "permissions": ["storage", "nativeMessaging", "offscreen"],
+  "permissions": ["storage", "nativeMessaging", "offscreen", "sidePanel"],
   "background": {
     "service_worker": "background.js"
   },

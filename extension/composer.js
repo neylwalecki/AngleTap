@@ -70,11 +70,19 @@ function startAngleTap(AngleContext, api) {
     .choice:nth-child(3n+2){background:var(--rose)} .choice:nth-child(3n){background:var(--cream)}
     .choice b{display:block;font-size:12px;font-weight:700;margin-bottom:3px}
     .choice:hover:not(:disabled){border-color:color-mix(in srgb,var(--card-ink) 35%,transparent)}
-    .compose{align-items:center;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+    .compose{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;border:1px solid var(--line);border-radius:10px;overflow:hidden}
     .compose:focus-within{outline:2px solid var(--focus);outline-offset:1px}
     .compose textarea{border:0;border-radius:0;padding:9px 11px;resize:none;line-height:1.4;max-height:8em;field-sizing:content}
     .compose textarea:focus-visible{outline:0}
     .icon{display:inline-flex;align-items:center;gap:5px;flex:none;max-width:49%;padding:6px 9px;min-height:32px;font-size:13px}
+    .mic-actions{display:flex;align-items:center;padding-inline-end:3px}
+    .mic-actions .icon{max-width:none}
+    .mic-cancel{font-size:19px;line-height:1;padding:3px;width:28px;height:30px;border:0;color:var(--soft);background:transparent}
+    .mic-feedback{grid-column:1/-1;color:var(--soft);font-size:12px;padding:0 10px 5px}
+    .mic-feedback:empty{display:none}
+    .recovered{grid-column:1/-1}
+    .mic-active::before{content:"";border-radius:50%;width:7px;height:7px;background:currentColor}
+    .mic-active svg{display:none}
     .mic-active{color:var(--focus);font-weight:650}
     .controls{margin-top:8px}
     select{padding:6px;max-width:100%;min-height:34px;color:var(--soft);font-size:13px}
@@ -380,20 +388,30 @@ function startAngleTap(AngleContext, api) {
       1000,
       1,
     );
-    const mic = button(compose, "", dictate, "icon");
+    const micActions = make("div", "", compose, "mic-actions");
+    const mic = button(micActions, "", dictate, "icon");
     mic.innerHTML =
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-4 0h8"/></svg>';
     const micLabel = make("span", tr("Ditar", "Dictate"), mic);
-    const cancelMic = button(panel, tr("Cancelar ditado", "Cancel dictation"), () =>
-      endDictation(),
-    );
+    micLabel.setAttribute("aria-live", "polite");
+    const cancelMic = button(micActions, "×", () => endDictation(), "mic-cancel");
+    cancelMic.title = tr("Cancelar ditado", "Cancel dictation");
+    cancelMic.setAttribute("aria-label", cancelMic.title);
     cancelMic.hidden = true;
-    const micInfo = make("div", "", panel, "status");
+    const micInfo = make("div", "", compose, "mic-feedback");
     micInfo.setAttribute("role", "status");
-    const recovered = input(panel, tr("Transcrição para copiar", "Transcript to copy"), 1000, 2);
+    const recovered = input(compose, tr("Transcrição para copiar", "Transcript to copy"), 1000, 2);
+    recovered.className = "recovered";
     recovered.readOnly = true;
     recovered.hidden = true;
     let session;
+    let needsMicAccess = false;
+    const directionHint = direction.placeholder;
+    async function prepareMicAccess(retry = false) {
+      const result = await send({ op: "prepareMicAccess", retry });
+      needsMicAccess = Boolean(result.needsAccess);
+      return needsMicAccess;
+    }
     const controls = make("div", "", panel, "row controls");
     const language = select(
       controls,
@@ -456,9 +474,12 @@ function startAngleTap(AngleContext, api) {
     function endDictation(message = "") {
       const previous = session;
       session = null;
+      previous?.permissionPort?.disconnect();
       previous?.port?.disconnect();
       mic.disabled = false;
       mic.classList.remove("mic-active");
+      mic.removeAttribute("title");
+      direction.placeholder = directionHint;
       micLabel.textContent = tr("Ditar", "Dictate");
       micInfo.textContent = message;
       cancelMic.hidden = true;
@@ -476,8 +497,50 @@ function startAngleTap(AngleContext, api) {
       session = current;
       mic.disabled = true;
       generateButton.disabled = true;
-      micInfo.textContent = tr("Abrindo microfone…", "Starting microphone…");
+      micInfo.textContent = "";
+      micLabel.textContent = tr("Abrindo…", "Starting…");
       cancelMic.hidden = false;
+      if (needsMicAccess) {
+        if (Array.from(states.values()).some((s) => s.waitingForMic())) {
+          endDictation(errorText("micBusy"));
+          return;
+        }
+        current.waiting = true;
+        micLabel.textContent = tr("Aguardando…", "Waiting…");
+        mic.title = tr("Aguardando permissão do microfone", "Waiting for microphone permission");
+        const opened = await send({ op: "openMicAccess" });
+        if (session === current && !opened.ok) {
+          endDictation(errorText("micPermission"));
+          await prepareMicAccess(true);
+        }
+        return;
+      }
+      await startRecorder(current);
+    }
+    state.waitingForMic = () => session?.waiting;
+    state.attachPermissionPanel = (port) => {
+      const current = session;
+      if (!current?.waiting || current.permissionPort) return port.disconnect();
+      current.permissionPort = port;
+      port.onDisconnect.addListener(() => {
+        current.permissionPort = null;
+        if (session === current && current.waiting) endDictation();
+      });
+      port.onMessage.addListener(({ error, granted }) => {
+        if (session !== current || !current.waiting) return;
+        current.waiting = false;
+        current.permissionPort = null;
+        port.disconnect();
+        if (!granted) {
+          endDictation(errorText(error || "micPermission"));
+          return;
+        }
+        needsMicAccess = false;
+        startRecorder(current);
+      });
+      port.postMessage({ request: true });
+    };
+    async function startRecorder(current) {
       const ready = await send({ op: "mic" });
       if (session !== current) return;
       if (!ready.ok) {
@@ -490,7 +553,7 @@ function startAngleTap(AngleContext, api) {
         port.onDisconnect.addListener(() => {
           if (session === current) endDictation(errorText("micDevice"));
         });
-        port.onMessage.addListener((reply) => {
+        port.onMessage.addListener(async (reply) => {
           if (session !== current) return;
           if (reply.text) {
             const next = [direction.value.trim(), reply.text].filter(Boolean).join(" ");
@@ -511,20 +574,32 @@ function startAngleTap(AngleContext, api) {
           } else if (reply.phase === "recording") {
             mic.classList.add("mic-active");
             mic.disabled = false;
-            micLabel.textContent = tr("Concluir e transcrever", "Finish and transcribe");
-            micInfo.textContent = tr("Gravando…", "Recording…");
+            micLabel.textContent = tr("Concluir", "Finish");
+            mic.title = tr("Gravando. Concluir e transcrever", "Recording. Finish and transcribe");
+            direction.placeholder = tr("Gravando…", "Recording…");
           } else if (reply.phase === "transcribing") {
             mic.disabled = true;
             micLabel.textContent = tr("Transcrevendo…", "Transcribing…");
-            micInfo.textContent = micLabel.textContent;
+            mic.classList.remove("mic-active");
+            mic.removeAttribute("title");
+            direction.placeholder = directionHint;
+            micInfo.textContent = "";
             cancelMic.hidden = true;
           } else if (reply.phase === "ready") {
             mic.disabled = false;
             cancelMic.hidden = false;
-            micLabel.textContent = tr("Enviar para transcrever", "Send for transcription");
+            mic.classList.remove("mic-active");
+            mic.removeAttribute("title");
+            direction.placeholder = directionHint;
+            micLabel.textContent = tr("Transcrever", "Transcribe");
             micInfo.textContent = reply.error
               ? errorText(reply.error)
-              : tr("Gravação pronta.", "Recording ready.");
+              : "";
+          } else if (reply.error === "micPermission") {
+            const prepared = await prepareMicAccess(true);
+            if (session !== current) return;
+            endDictation(prepared ? "" : errorText(reply.error));
+            if (prepared) micLabel.textContent = tr("Autorizar", "Allow mic");
           } else {
             endDictation(errorText(reply.error));
           }
@@ -617,6 +692,8 @@ function startAngleTap(AngleContext, api) {
         status.textContent = errorText("consent");
         return;
       }
+      mic.disabled = true;
+      void prepareMicAccess().then(() => { if (!session) mic.disabled = false; });
       if (!loaded) {
         loaded = true;
         await generate();
@@ -817,6 +894,13 @@ function startAngleTap(AngleContext, api) {
     scheduled = true;
     setTimeout(scan, 120);
   }).observe(document.documentElement, { childList: true, subtree: true });
+  api.runtime.onConnect.addListener((port) => {
+    if (port.name !== "angletap-mic-access" || port.sender?.id !== api.runtime.id ||
+        !port.sender.url?.startsWith(api.runtime.getURL("mic-access.html") + "?")) return;
+    const waiting = Array.from(states.values()).find((s) => s.waitingForMic());
+    if (waiting) waiting.attachPermissionPanel(port);
+    else port.disconnect();
+  });
   api.runtime.onMessage.addListener((msg) => {
     if (msg.op === "open") {
       scan(true);

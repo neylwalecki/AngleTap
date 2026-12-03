@@ -18,16 +18,17 @@
         <p id="setup"></p><code id="command"></code>
         <p><button id="check" type="button" class="secondary"></button></p>
       </div>
-      <p><button hidden id="changeKey" type="button" class="secondary"></button></p>
       <form hidden id="keyForm" autocomplete="off">
         <label for="secret" id="keyLabel"></label>
-        <input id="secret" type="password" required maxlength="512" autocomplete="off" spellcheck="false" />
-        <button type="submit" id="saveKey"></button>
-        <button type="button" class="secondary" id="cancelKey"></button>
+        <div class="key-row">
+          <input id="secret" aria-describedby="health" type="password" required maxlength="512" autocomplete="off" spellcheck="false" />
+          <button hidden id="changeKey" type="button" class="secondary"></button>
+          <button type="submit" id="saveKey"></button>
+          <button type="button" class="secondary" id="cancelKey"></button>
+        </div>
         <p id="keyMessage" role="status"></p>
       </form>
-      <button type="button" id="allowMic" class="secondary"></button>
-      <span role="status" id="micStatus"></span>
+      <p><a id="openKeys" href="https://platform.openai.com/api-keys" target="_blank" rel="noopener noreferrer"></a></p>
     </section>
     <form id="prefs">
       <h2 id="writing"></h2>

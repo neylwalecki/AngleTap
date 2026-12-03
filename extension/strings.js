@@ -34,8 +34,8 @@ const errors = {
     "Request declined. Check the source and try without an image.",
   ),
   micPermission: tr(
-    "Em Preferências, clique em Permitir microfone e volte ao post.",
-    "In Settings, choose Allow microphone, then return to the post.",
+    "Confira a permissão de microfone do AngleTap no Chrome e o acesso do Chrome ao microfone no sistema.",
+    "Check the microphone permission for AngleTap in Chrome and microphone access for Chrome in your system settings.",
   ),
   micDevice: tr(
     "O microfone está indisponível. Confira o dispositivo e tente novamente.",
