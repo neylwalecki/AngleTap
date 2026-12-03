@@ -24,6 +24,18 @@ const errors = {
     "A API recusou a solicitação. Confira o contexto e tente sem a imagem.",
     "Request declined. Check the source and try without an image.",
   ),
+  micPermission: tr(
+    "Em Preferências, clique em Permitir microfone e volte ao post.",
+    "In Settings, choose Allow microphone, then return to the post.",
+  ),
+  micDevice: tr(
+    "O microfone está indisponível. Confira o dispositivo e tente novamente.",
+    "Microphone unavailable. Check your device and try again.",
+  ),
+  micBusy: tr(
+    "Há um ditado em outro editor. Conclua ou cancele essa gravação.",
+    "Another editor is recording. Finish or cancel that recording first.",
+  ),
   audio: tr("Áudio inválido ou sem fala reconhecida.", "Invalid audio or no speech recognized."),
   large: tr(
     "A gravação ficou muito grande. Tente uma mais curta.",

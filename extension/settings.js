@@ -7,6 +7,7 @@ const copy = {
     "In the project folder, run this command in a terminal. Enter your key at the private prompt, then check the connection.",
   ),
   check: tr("Verificar auxiliar local", "Check local helper"),
+  allowMic: tr("Permitir microfone", "Allow microphone"),
   writing: tr("Preferências de escrita", "Writing preferences"),
   langlabel: tr("Idioma dos comentários", "Draft language"),
   auto: tr("Detectar pelo post", "Detect from post"),
@@ -60,4 +61,19 @@ $("check").addEventListener("click", async () => {
       )
     : errorText(result.error);
 });
+$("allowMic").onclick = async () => {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    stream.getTracks().forEach((track) => track.stop());
+    $("micStatus").textContent = tr(
+      "Microfone liberado. Volte ao post e clique em Ditar.",
+      "Microphone ready. Return to the post and choose Dictate.",
+    );
+  } catch {
+    $("micStatus").textContent = tr(
+      "Confira o acesso ao microfone no Chrome e no sistema.",
+      "Check microphone access in Chrome and your system settings.",
+    );
+  }
+};
 loadPrefs();

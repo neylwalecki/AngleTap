@@ -81,6 +81,27 @@ class HostTests(unittest.TestCase):
             source = json.loads(payload["input"][0]["content"][0]["text"])
             self.assertEqual(source["direction"], msg["direction"])
             self.assertEqual(source["language"], "auto")
+            self.assertIn("source post text or image alone", payload["instructions"])
+
+    def test_refinement_preserves_comment_language_independently_of_ui(self):
+        for language, ui, post, direction in [
+            ("en", "pt-BR", "Joint statement from Apple, Google and Microsoft.", "Quero só duas."),
+            ("pt-BR", "en", "Nota conjunta de Apple, Google e Microsoft.", "Just two, please."),
+        ]:
+            with self.subTest(language=language), patch.object(
+                host, "call", return_value=result(2)
+            ) as send:
+                host.generate(
+                    dict(mode="reply", language=language, ui=ui, post=post,
+                         direction=direction, previous=direction, count="auto"), "fake"
+                )
+                payload = json.loads(send.call_args.args[1])
+                schema = payload["text"]["format"]["schema"]
+                fields = schema["properties"]["options"]["items"]["properties"]
+                self.assertIn(f"Write every comment in {host.LANGUAGES[language]}.",
+                              payload["instructions"])
+                self.assertIn(host.LANGUAGES[language], fields["text"]["description"])
+                self.assertIn(host.LANGUAGES[ui], fields["label"]["description"])
 
     def test_invalid_or_partial_options(self):
         for count, direction in [(3, ""), ("auto", "")]:

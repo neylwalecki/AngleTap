@@ -8,7 +8,7 @@ Abra [a demonstração offline](tests/demo.html) no Chrome. Experimente o mesmo 
 
 ## Install locally
 
-This preview targets desktop Google Chrome on macOS and Linux with Python 3.9 or later. It has no build step or third-party runtime packages.
+This preview targets desktop Google Chrome 116 or later on macOS and Linux with Python 3.9 or later. It has no build step or third-party runtime packages.
 
 1. Keep the project in a stable folder. In `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select the **extension** directory in this project.
 2. Click the AngleTap toolbar icon or open its extension options. The page shows a setup command containing this installation's extension ID. From the project root, run that command locally. At the hidden terminal prompt, enter your own OpenAI project API key.
@@ -22,7 +22,7 @@ The UI follows the browser language (Brazilian Portuguese or English). On macOS,
 - **First round.** Open AngleTap for the post you are acting on. Three short suggestions appear, with angle labels in your interface language. In Auto, the model uses the language of the source post. You can explicitly select English or Brazilian Portuguese.
 - **Check the source.** Expand the source preview to correct incomplete text, or deselect a photo or nearby comments for that request. Photos and comments first need to be enabled in preferences. If Chrome exposes insufficient context, focus the editor and use the shortcut to supply the source manually.
 - **Refine.** Type a direction in either language. For example, “quero duas sobre quem assinou”. Leave the number on Auto to follow that direction, or choose 1, 2 or 3. Generate another set. Your existing editor text stays in place until you pick a suggestion.
-- **Dictate.** Choose the microphone, speak, and press **Finish and transcribe**. The recording ends automatically at 45 seconds. Review the transcript in the direction box, then request the next set. Cancel before sending to discard the take.
+- **Dictate.** Choose **Dictate** in the post panel, speak, and press **Finish and transcribe**. The recording ends automatically at 45 seconds. Review the transcript in the direction box, then request the next set. Cancel before sending to discard the take. If prompted to grant access, choose **Allow microphone** in AngleTap settings once, then return to the post.
 - **Insert or undo.** Select a suggestion to place it in the native editor. Switch suggestions or restore the original draft. AngleTap asks before replacing edits you made after a generation. For editors containing embedded mentions or media, it offers text to copy. You publish with the platform's normal button.
 - **Voice.** Save a short style preference and a few examples you choose. They apply to future requests and are editable in Settings.
 

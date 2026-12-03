@@ -21,6 +21,11 @@ function startAngleTap(AngleContext, api) {
     .primary{background:light-dark(#165648,#a2dfcc);color:light-dark(white,#113c32);font-weight:650}
     .row{margin:7px 0}.status{font-size:13px;margin:5px 0;overflow-wrap:anywhere}.subtle{font-size:12px}
     .foot{margin-top:10px}.icon{display:inline-flex;align-items:center;gap:5px} svg{width:15px;height:15px}
+    .progress{display:flex;align-items:center;gap:8px;font-weight:600;color:light-dark(#165648,#a2dfcc);margin:8px 0}
+    .progress::before,.primary:disabled[data-loading]::before{content:"";display:inline-block;width:1em;height:1em;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
+    .primary[data-loading]::before{vertical-align:-.12em;margin-right:6px}
+    @keyframes spin{to{transform:rotate(1turn)}} @media(prefers-reduced-motion:reduce){.progress::before,.primary::before{animation:none!important}}
+    button:disabled{cursor:default}.mic-active{font-weight:650}
     input[type=checkbox]{width:auto}.row label{display:inline-flex;align-items:center;gap:4px}
   `;
   function make(tag, text, parent, cls) {
@@ -77,7 +82,10 @@ function startAngleTap(AngleContext, api) {
       while (group && !group.matches('body, main, [role="main"]')) {
         const toolbar = group.querySelector('[data-testid="toolBar"]');
         if (toolbar) {
-          if (group.querySelectorAll('[contenteditable="true"][data-testid^="tweetTextarea"]').length === 1) {
+          if (
+            group.querySelectorAll('[contenteditable="true"][data-testid^="tweetTextarea"]')
+              .length === 1
+          ) {
             if (toolbar.previousElementSibling !== host) toolbar.before(host);
             return;
           }
@@ -100,7 +108,6 @@ function startAngleTap(AngleContext, api) {
       editor,
       host,
       source,
-      id: crypto.randomUUID(),
       previous: [],
       version: 0,
       saved: null,
@@ -157,6 +164,9 @@ function startAngleTap(AngleContext, api) {
     }
     const useImage = flag(tr("Incluir imagem", "Include image"));
     const useComments = flag(tr("Incluir comentários", "Include visible replies"));
+    const progress = make("div", "", panel, "progress");
+    progress.setAttribute("role", "status");
+    progress.hidden = true;
     const opts = make("div", "", panel, "options");
     const status = make("div", "", panel, "status");
     status.setAttribute("role", "status");
@@ -167,18 +177,20 @@ function startAngleTap(AngleContext, api) {
       2,
     );
     const controls = make("div", "", panel, "row");
-    const mic = button(
-      controls,
-      "",
-      async () => {
-        const reply = await send({ op: "mic", editor: state.id });
-        if (reply.error) status.textContent = errorText(reply.error);
-      },
-      "icon",
-    );
+    const mic = button(controls, "", dictate, "icon");
     mic.innerHTML =
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-4 0h8"/></svg>';
-    mic.append(tr("Ditar", "Dictate"));
+    const micLabel = make("span", tr("Ditar", "Dictate"), mic);
+    const cancelMic = button(controls, tr("Cancelar ditado", "Cancel dictation"), () =>
+      endDictation(),
+    );
+    cancelMic.hidden = true;
+    const micInfo = make("div", "", panel, "status");
+    micInfo.setAttribute("role", "status");
+    const recovered = input(panel, tr("Transcrição para copiar", "Transcript to copy"), 1000, 2);
+    recovered.readOnly = true;
+    recovered.hidden = true;
+    let session;
     const language = select(
       controls,
       tr("Idioma da sugestão", "Suggestion language"),
@@ -232,6 +244,95 @@ function startAngleTap(AngleContext, api) {
         return { error: "host" };
       }
     }
+    function endDictation(message = "") {
+      const previous = session;
+      session = null;
+      previous?.port?.disconnect();
+      mic.disabled = false;
+      mic.classList.remove("mic-active");
+      micLabel.textContent = tr("Ditar", "Dictate");
+      micInfo.textContent = message;
+      cancelMic.hidden = true;
+      generateButton.disabled = busy;
+    }
+    async function dictate() {
+      if (session?.port) {
+        mic.disabled = true;
+        session.port.postMessage({ op: "finish" });
+        return;
+      }
+      if (session || !loaded) return;
+      const current = {};
+      recovered.hidden = true;
+      session = current;
+      mic.disabled = true;
+      generateButton.disabled = true;
+      micInfo.textContent = tr("Abrindo microfone…", "Starting microphone…");
+      cancelMic.hidden = false;
+      const ready = await send({ op: "mic" });
+      if (session !== current) return;
+      if (!ready.ok) {
+        endDictation(errorText(ready.error));
+        return;
+      }
+      try {
+        const port = api.runtime.connect({ name: "angletap-dictation" });
+        current.port = port;
+        port.onDisconnect.addListener(() => {
+          if (session === current) endDictation(errorText("micDevice"));
+        });
+        port.onMessage.addListener((reply) => {
+          if (session !== current) return;
+          if (reply.text) {
+            const next = [direction.value.trim(), reply.text].filter(Boolean).join(" ");
+            endDictation();
+            if (next.length <= direction.maxLength) {
+              direction.value = next;
+              direction.focus();
+            } else {
+              recovered.hidden = false;
+              recovered.value = reply.text;
+              recovered.focus();
+              recovered.select();
+              micInfo.textContent = tr(
+                "A orientação ficou longa. Copie o trecho que deseja usar.",
+                "Direction too long. Copy the part you want to use.",
+              );
+            }
+          } else if (reply.phase === "recording") {
+            mic.classList.add("mic-active");
+            mic.disabled = false;
+            micLabel.textContent = tr("Concluir e transcrever", "Finish and transcribe");
+            micInfo.textContent = tr("Gravando…", "Recording…");
+          } else if (reply.phase === "transcribing") {
+            mic.disabled = true;
+            micLabel.textContent = tr("Transcrevendo…", "Transcribing…");
+            micInfo.textContent = micLabel.textContent;
+            cancelMic.hidden = true;
+          } else if (reply.phase === "ready") {
+            mic.disabled = false;
+            cancelMic.hidden = false;
+            micLabel.textContent = tr("Enviar para transcrever", "Send for transcription");
+            micInfo.textContent = reply.error
+              ? errorText(reply.error)
+              : tr("Gravação pronta.", "Recording ready.");
+          } else {
+            endDictation(errorText(reply.error));
+          }
+        });
+      } catch {
+        endDictation(errorText("micDevice"));
+      }
+    }
+    state.dispose = () => endDictation();
+    function showLoading(active) {
+      progress.hidden = !active;
+      progress.textContent = active ? tr("Gerando ideias…", "Generating ideas…") : "";
+      opts.setAttribute("aria-busy", String(active));
+      generateButton.toggleAttribute("data-loading", active);
+      generateButton.disabled = active || Boolean(session);
+      generateButton.textContent = active ? progress.textContent : tr("Gerar ideias", "Get ideas");
+    }
     function updatePreview() {
       const known = state.source.language;
       const auto = language.options[0];
@@ -257,13 +358,18 @@ function startAngleTap(AngleContext, api) {
     async function toggle(open) {
       panel.hidden = !open;
       trigger.setAttribute("aria-expanded", String(open));
-      if (!open) return;
+      if (!open) {
+        endDictation();
+        return;
+      }
+      if (!loaded) showLoading(true);
       lastFocused = editor;
       const prefs = await api.storage.local.get(defaults);
       if (!host.isConnected || panel.hidden) return;
       refreshFlags(prefs);
       if (!loaded) language.value = prefs.language;
       if (!prefs.agreed) {
+        showLoading(false);
         status.textContent = errorText("consent");
         return;
       }
@@ -273,8 +379,9 @@ function startAngleTap(AngleContext, api) {
       }
     }
     async function generate() {
-      if (busy || !editor.isConnected) return;
+      if (busy || session || !editor.isConnected) return;
       if (!sourceInput.value.trim() && !(useImage.checked && !useImage.disabled)) {
+        showLoading(false);
         details.open = true;
         sourceInput.focus();
         status.textContent = errorText("context");
@@ -300,12 +407,12 @@ function startAngleTap(AngleContext, api) {
         previous: prev,
       };
       busy = true;
-      generateButton.disabled = true;
-      status.textContent = tr("Buscando outros ângulos…", "Finding angles…");
+      showLoading(true);
+      status.textContent = "";
       const result = await send(request);
       scan();
       busy = false;
-      generateButton.disabled = false;
+      showLoading(false);
       if (state.version !== version || !host.isConnected || !editor.isConnected) return;
       if (result.error || !Array.isArray(result.options)) {
         status.textContent = errorText(result.error);
@@ -375,13 +482,6 @@ function startAngleTap(AngleContext, api) {
           );
     }
     state.open = () => toggle(true);
-    state.dictated = (text) => {
-      const next = (direction.value.trim() + " " + text).trim();
-      if (next.length > 1000) return false;
-      direction.value = next;
-      direction.focus();
-      return true;
-    };
     editor.addEventListener("focus", () => {
       lastFocused = editor;
     });
@@ -414,6 +514,7 @@ function startAngleTap(AngleContext, api) {
         s.route !== AngleContext.route()
       ) {
         s.version++;
+        s.dispose();
         s.host.remove();
         states.delete(editor);
       }
@@ -426,6 +527,7 @@ function startAngleTap(AngleContext, api) {
       if (!context) {
         if (s && !s.source.manual) {
           s.version++;
+          s.dispose();
           s.host.remove();
           states.delete(editor);
         }
@@ -438,6 +540,7 @@ function startAngleTap(AngleContext, api) {
           (s.source.post && context.post && s.source.post !== context.post))
       ) {
         s.version++;
+        s.dispose();
         s.host.remove();
         states.delete(editor);
       }
@@ -450,7 +553,7 @@ function startAngleTap(AngleContext, api) {
     scheduled = true;
     setTimeout(scan, 120);
   }).observe(document.documentElement, { childList: true, subtree: true });
-  api.runtime.onMessage.addListener((msg, sender, reply) => {
+  api.runtime.onMessage.addListener((msg) => {
     if (msg.op === "open") {
       scan(true);
       const visible = AngleContext.editors();
@@ -459,12 +562,6 @@ function startAngleTap(AngleContext, api) {
         visible.find((el) => el === lastFocused) ||
         (visible.length === 1 && visible[0]);
       if (target) states.get(target)?.open();
-    }
-    if (msg.op === "dictated") {
-      const state = Array.from(states.values()).find(
-        (s) => s.id === msg.editor && s.editor.isConnected && s.host.isConnected,
-      );
-      reply({ ok: state ? state.dictated(msg.text) : false });
     }
   });
   scan();

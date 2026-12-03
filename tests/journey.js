@@ -15,7 +15,9 @@
       const shadow = current();
       check(shadow, "Missing trigger for " + mode);
       btn(shadow, ".trigger").click();
+      check(!shadow.querySelector(".progress").hidden && btn(shadow, ".primary").disabled, "Initial loading");
       await wait();
+      check(shadow.querySelector(".progress").hidden && !btn(shadow, ".primary").disabled, "Loading completed");
       const req = requests.at(-1);
       check(
         req.mode === mode && req.language === (mode === "comment" ? "pt-BR" : "en"),
@@ -53,6 +55,7 @@
       const n = shadow.querySelectorAll("select")[1];
       n.value = "2";
       btn(shadow, ".primary").click();
+      check(!shadow.querySelector(".progress").hidden && choices().length === 3, "Refinement progress and previous ideas");
       editor().textContent = "Minha edição durante a geração";
       await wait();
       check(
@@ -65,26 +68,24 @@
       confirm.querySelector("button").click();
       btn(shadow, ".foot button").click();
       check(editor().innerText.includes("Minha edição"), "Late edit recovered");
-      let micTarget;
       const send = mock.runtime.sendMessage;
-      mock.runtime.sendMessage = async (msg) => {
-        if (msg.op === "mic") {
-          micTarget = msg.editor;
-          return {};
-        }
-        return send(msg);
-      };
+      mock.runtime.sendMessage = async (msg) => msg.op === "mic" ? { ok: true } : send(msg);
+      let voiceListener;
+      let disconnected = false;
+      mock.runtime.connect = () => ({
+        onMessage: { addListener(fn) { voiceListener = fn; } },
+        onDisconnect: { addListener() {} },
+        postMessage(msg) { if (msg.op === "finish") voiceListener({ phase: "transcribing" }); },
+        disconnect() { disconnected = true; },
+      });
       btn(shadow, ".icon").click();
-      await wait(10);
-      let received;
-      listeners[0](
-        { op: "dictated", editor: micTarget, text: "Quero duas novas opções." },
-        {},
-        (reply) => {
-          received = reply.ok;
-        },
-      );
-      check(received && direction.value.includes("duas novas"), "Transcript to correct editor");
+      await wait(1);
+      voiceListener({ phase: "recording" });
+      check(btn(shadow, ".icon").classList.contains("mic-active"), "Recording status");
+      btn(shadow, ".icon").click();
+      check(btn(shadow, ".icon").disabled && btn(shadow, ".primary").disabled, "Transcribing status");
+      voiceListener({ text: "Quero duas novas opções." });
+      check(disconnected && direction.value.includes("duas novas"), "Inline transcript restored to its editor");
       n.value = "auto";
       btn(shadow, ".primary").click();
       await wait();

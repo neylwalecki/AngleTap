@@ -4,59 +4,50 @@ const vm = require("node:vm");
 const fs = require("node:fs");
 const path = require("node:path");
 const source = fs.readFileSync(path.join(__dirname, "../extension/mic.js"), "utf8");
+const settle = () => new Promise((resolve) => setImmediate(resolve));
 
-function recorderPage(deny = false) {
-  const elements = new Map();
-  const state = { messages: [], stopped: false, closed: false };
-  const element = (id) => {
-    if (!elements.has(id)) elements.set(id, {});
-    return elements.get(id);
-  };
+function harness({ deny = false, pending, failOnce = false } = {}) {
+  let connect, timeout;
+  const state = { sent: [], stops: 0 };
   class Recorder {
-    constructor() {
-      this.state = "inactive";
-    }
     start() {
       this.state = "recording";
     }
     stop() {
       this.state = "inactive";
-      this.ondataavailable({ data: new Blob([Uint8Array.from([26, 69, 223, 163])]) });
+      this.ondataavailable({ data: new Blob([Uint8Array.of(26, 69, 223, 163)]) });
       this.onstop();
     }
   }
   vm.runInNewContext(source, {
-    document: { getElementById: element, documentElement: {} },
-    location: { hash: "#test-token" },
-    window: {
-      close() {
-        state.closed = true;
+    chrome: {
+      runtime: {
+        onConnect: {
+          addListener(fn) {
+            connect = fn;
+          },
+        },
+        async sendMessage(msg) {
+          state.sent.push(msg);
+          if (failOnce && state.sent.length === 1) return { error: "network" };
+          return { text: "Quero duas." };
+        },
       },
-      addEventListener() {},
     },
     navigator: {
       mediaDevices: {
         async getUserMedia() {
-          if (deny) throw Error("denied");
+          if (deny) throw Object.assign(Error(), { name: "NotAllowedError" });
+          if (pending) await pending;
           return {
-            getTracks() {
-              return [
-                {
-                  stop() {
-                    state.stopped = true;
-                  },
+            getTracks: () => [
+              {
+                stop() {
+                  state.stops++;
                 },
-              ];
-            },
+              },
+            ],
           };
-        },
-      },
-    },
-    chrome: {
-      runtime: {
-        async sendMessage(msg) {
-          if (msg.op !== "micReady") state.messages.push(msg);
-          return { ok: true };
         },
       },
     },
@@ -64,37 +55,85 @@ function recorderPage(deny = false) {
     Blob,
     Uint8Array,
     btoa,
-    setTimeout,
-    clearTimeout,
-    pt: true,
-    tr: (br) => br,
-    errorText: String,
+    setTimeout(fn) {
+      timeout = fn;
+    },
+    clearTimeout() {},
   });
-  return { element, state };
+  function open() {
+    const messages = [];
+    const port = {
+      name: "angletap-dictation",
+      sender: { frameId: 0, origin: "https://x.com" },
+      onDisconnect: {
+        addListener(fn) {
+          port.disconnect = fn;
+        },
+      },
+      onMessage: {
+        addListener(fn) {
+          port.send = fn;
+        },
+      },
+      postMessage(msg) {
+        messages.push(msg);
+      },
+      messages,
+    };
+    connect(port);
+    return port;
+  }
+  return { state, open, expire: () => timeout() };
 }
-test("record and stop release the mic; audio is sent only on explicit send", async () => {
-  const { element, state } = recorderPage();
-  const button = element("record");
-  await new Promise((resolve) => setImmediate(resolve));
-  assert.equal(state.messages.length, 0);
-  await button.onclick();
-  await new Promise((resolve) => setImmediate(resolve));
-  assert.equal(state.stopped, true);
-  assert.equal(state.messages[0].op, "transcribe");
-  assert.equal(state.messages[0].audio, "GkXfow==");
-  assert.equal(state.closed, true);
+test("inline recording stops at the limit and transcribes only on request, including retry", async () => {
+  const { state, open, expire } = harness({ failOnce: true });
+  const editor = open();
+  await settle();
+  assert.equal(editor.messages.at(-1).phase, "recording");
+  assert.equal(open().messages.at(-1).error, "micBusy");
+  expire();
+  assert.equal(editor.messages.at(-1).phase, "ready");
+  assert.ok(state.stops);
+  assert.equal(state.sent.length, 0);
+  editor.send({ op: "finish" });
+  await settle();
+  assert.equal(editor.messages.at(-1).error, "network");
+  editor.send({ op: "finish" });
+  await settle();
+  assert.equal(state.sent.at(-1).audio, "GkXfow==");
+  assert.equal(editor.messages.at(-1).text, "Quero duas.");
+  editor.disconnect();
 });
-test("cancel discards the recording; denial allows typing back at the post", async () => {
-  const { element, state } = recorderPage();
-  await new Promise((resolve) => setImmediate(resolve));
-  element("cancel").onclick();
-  assert.equal(state.stopped, true);
-  assert.deepEqual(
-    state.messages.map((m) => m.op),
-    ["discard"],
-  );
-  const denied = recorderPage(true);
-  await new Promise((resolve) => setImmediate(resolve));
-  assert.match(denied.element("status").textContent, /Microfone indisponível/);
-  assert.equal(denied.state.messages.length, 0);
+test("finish while recording submits once and releases the device", async () => {
+  const { state, open } = harness();
+  const editor = open();
+  await settle();
+  editor.send({ op: "finish" });
+  editor.send({ op: "finish" });
+  await settle();
+  assert.equal(state.sent.length, 1);
+  assert.ok(state.stops);
+  assert.equal(editor.messages.at(-1).text, "Quero duas.");
+});
+test("closing while awaiting permission releases late stream and sends nothing", async () => {
+  let resolve;
+  const { state, open } = harness({
+    pending: new Promise((r) => {
+      resolve = r;
+    }),
+  });
+  const editor = open();
+  editor.disconnect();
+  resolve();
+  await settle();
+  assert.ok(state.stops);
+  assert.equal(state.sent.length, 0);
+  assert.equal(editor.messages.length, 0);
+});
+test("denial returns an actionable permission error", async () => {
+  const { state, open } = harness({ deny: true });
+  const editor = open();
+  await settle();
+  assert.equal(editor.messages.at(-1).error, "micPermission");
+  assert.equal(state.sent.length, 0);
 });

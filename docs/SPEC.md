@@ -32,7 +32,7 @@ Cada sugestão traz um ângulo e um comentário pronto. Alternar entre detalhes 
 |---|---|---|
 | Três ideias de uma vez, com direção opcional | Escolher tom antes de ler alternativas repete justamente o esforço que motivou o produto. | Uma geração entrega o conjunto. Há nova chamada apenas quando a pessoa pede outra rodada. |
 | Idioma da publicação e perfil de escrita local | Resolve uma decisão frequente sem redigitar preferências. | O perfil é explícito e editável. Aprender silenciosamente com tudo que a pessoa escreve exigiria coletar histórico. |
-| Microfone junto à orientação | Permite explicar uma nuance mais rápido do que digitando. | Abre uma pequena janela da extensão para pedir permissão, gravar e enviar. Transcrição e geração são operações separadas, com custo da própria API. |
+| Microfone junto à orientação | Permite explicar uma nuance mais rápido do que digitando. | Grava, cancela e transcreve no painel do post. O acesso ao microfone pertence à extensão. Transcrição e geração são operações separadas, com custo da própria API. |
 | Contexto adjacente e foto opcional | Um anúncio em imagem ou uma piada nas respostas pode mudar o comentário que faz sentido. | Captação conservadora, conforme o que o site expõe. A pessoa pode revisar o trecho e desmarcar os complementos. |
 | Três superfícies com o mesmo painel | Citar, responder e comentar no LinkedIn já fazem parte do uso pensado. | Cada rede tem seu próprio modo de identificar publicação e editor. Mudanças da interface exigem manutenção desses pontos. |
 
@@ -42,8 +42,8 @@ Ficam para uma decisão posterior histórico, integração com outras redes, out
 
 - Usar o editor ativo e identificar o post associado. Se o alvo estiver ambíguo ou truncado, mostrar o trecho disponível e permitir corrigir o texto de referência. Evitar puxar o feed inteiro.
 - Permitir incluir comentários visíveis associados e uma imagem pública compatível do post. Ambos são opcionais. Mostrar a configuração antes da primeira chamada, inclusive o envio à OpenAI.
-- Uma geração corresponde a uma ação explícita. Nova orientação preserva as alternativas anteriores se houver erro. Tratar falhas de configuração, rede, limite, resposta incompleta, microfone negado e mudança de editor.
-- Microfone acionado por escolha explícita, em janela da extensão. Gravação temporária, parada e transcrição sob controle da pessoa. O áudio vai à OpenAI para transcrever e o texto volta à caixa para revisão. Sem gravação em repouso, escuta contínua ou publicação automática.
+- Uma geração corresponde a uma ação explícita. Mostrar o carregamento ao abrir o painel e a cada nova rodada. Nova orientação preserva as alternativas anteriores se houver erro. Tratar falhas de configuração, rede, limite, resposta incompleta, microfone negado e mudança de editor.
+- Microfone acionado por escolha explícita, no painel do editor. Gravação temporária, parada e transcrição sob controle da pessoa. O áudio vai à OpenAI para transcrever e o texto volta à caixa para revisão. Sem gravação em repouso, escuta contínua ou publicação automática.
 
 ## Distribuição e engenharia
 

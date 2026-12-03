@@ -10,17 +10,19 @@ const source = fs.readFileSync(
 
 function harness() {
   let listener;
-  const session = {};
+
   const state = {
     prefs: { agreed: true, image: false, comments: false, voice: "Conversational" },
     sent: [],
-    routed: [],
+    contexts: [],
+    creates: 0,
   };
   const base = "chrome-extension://" + "a".repeat(32) + "/";
   const chrome = {
     action: { onClicked: { addListener() {} } },
     commands: { onCommand: { addListener() {} } },
     runtime: {
+      getContexts: async () => state.contexts,
       getURL: (path) => base + path,
       openOptionsPage: async () => {},
       onMessage: {
@@ -35,27 +37,11 @@ function harness() {
     },
     storage: {
       local: { get: async () => state.prefs },
-      session: {
-        async set(data) {
-          Object.assign(session, data);
-        },
-        async get(k) {
-          return k === null ? session : { [k]: session[k] };
-        },
-        async remove(k) {
-          for (const id of [].concat(k)) delete session[id];
-        },
-      },
     },
-    tabs: {
-      async sendMessage(id, msg, opts) {
-        state.routed.push({ id, msg, opts });
-        return { ok: true };
-      },
-    },
-    windows: {
-      async create(opts) {
-        state.window = opts.url;
+    offscreen: {
+      async createDocument(options) {
+        state.creates++;
+        state.contexts.push(options);
       },
     },
   };
@@ -85,25 +71,18 @@ test("site, consent and per-request context", async () => {
   assert.equal((await send(msg, { ...sender, url: "https://example.net" })).error, "request");
   assert.equal(state.sent.length, 1);
 });
-test("dictation is routed once to the originating document and editor", async () => {
+test("inline dictation reuses one recorder and only it can submit audio", async () => {
   const { state, send, base } = harness();
-  await send({ op: "mic", editor: "compose-7" }, sender);
-  const token = new URL(state.window).hash.slice(1);
-  const voice = { url: base + "mic.html#" + token };
-  const result = await send({ op: "transcribe", token, audio: "fake" }, voice);
-  assert.equal(result.ok, true);
-  assert.equal(state.routed[0].id, 42);
-  assert.equal(state.routed[0].opts.documentId, "doc-1");
-  assert.equal(state.routed[0].msg.editor, "compose-7");
-  assert.equal(state.routed[0].msg.text, "Duas ideias");
-  assert.equal((await send({ op: "transcribe", token, audio: "fake" }, voice)).error, "context");
-});
-test("discarded dictation cannot consume a transcription call", async () => {
-  const { state, send, base } = harness();
-  await send({ op: "mic", editor: "compose-7" }, sender);
-  const token = new URL(state.window).hash.slice(1);
-  const voice = { url: base + "mic.html#" + token };
-  await send({ op: "discard", token }, voice);
-  assert.equal((await send({ op: "transcribe", token, audio: "fake" }, voice)).error, "context");
-  assert.equal(state.sent.length, 0);
+  await Promise.all([send({ op: "mic" }, sender), send({ op: "mic" }, sender)]);
+  await send({ op: "mic" }, sender);
+  assert.equal(state.creates, 1);
+  assert.equal(state.contexts[0].reasons[0], "USER_MEDIA");
+  const audio = { op: "transcribe", audio: "fixture" };
+  assert.equal((await send(audio, sender)).error, "request");
+  const voice = { url: base + "mic.html" };
+  assert.equal((await send(audio, voice)).text, "Duas ideias");
+  state.prefs.agreed = false;
+  assert.equal((await send(audio, voice)).error, "consent");
+  assert.equal((await send({ op: "mic" }, sender)).error, "consent");
+  assert.equal(state.sent.length, 1);
 });
