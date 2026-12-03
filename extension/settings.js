@@ -5,10 +5,14 @@ const copy = {
   compactLabel: tr("Usar botão só com ícone", "Use an icon-only button"),
   connection: tr("Conexão com a OpenAI", "OpenAI connection"),
   setup: tr(
-    "Na pasta do projeto, execute o comando abaixo no terminal. Cole a chave quando o auxiliar pedir. Depois, confira a conexão.",
-    "In the project folder, run this command in a terminal. Enter your key at the private prompt, then check the connection.",
+    "Instale o auxiliar uma vez para guardar a chave neste computador. Na pasta do projeto, execute o comando abaixo e depois clique em Verificar instalação.",
+    "Install the helper once to keep the key on this computer. Run this command from the project folder, then choose Check installation.",
   ),
-  check: tr("Verificar auxiliar local", "Check local helper"),
+  check: tr("Verificar instalação", "Check installation"),
+  keyLabel: tr("Chave de API da OpenAI", "OpenAI API key"),
+  changeKey: tr("Trocar chave", "Change key"),
+  saveKey: tr("Salvar chave neste computador", "Save key on this computer"),
+  cancelKey: tr("Cancelar", "Cancel"),
   allowMic: tr("Permitir microfone", "Allow microphone"),
   writing: tr("Preferências de escrita", "Writing preferences"),
   langlabel: tr("Idioma dos comentários", "Draft language"),
@@ -22,10 +26,10 @@ const copy = {
     "Quando você pede ideias, o auxiliar envia à sua conta de API da OpenAI o post, seu rascunho, sua orientação, os exemplos de voz e as opções da rodada anterior. O ditado envia a gravação para transcrever. A API pode cobrar pelo uso. As preferências ficam neste navegador.",
     "When you ask for ideas, the helper sends the post, draft, direction, voice examples and previous options to your OpenAI API account. Dictation sends the recording for transcription. API usage may incur charges. Preferences stay in this browser.",
   ),
-  imageLabel: tr(
-    "Permitir incluir a primeira foto pública compatível (URL enviada à OpenAI)",
-    "Allow including the first supported public photo (URL sent to OpenAI)",
-  ),
+  imageLabel: tr("Fotos públicas do post enviadas à OpenAI", "Public post photos sent to OpenAI"),
+  noPhotos: tr("Nenhuma", "None"),
+  firstPhoto: tr("Primeira foto compatível", "First supported photo"),
+  allPhotos: tr("Todas as fotos compatíveis", "All supported photos"),
   commentsLabel: tr(
     "Permitir incluir até três comentários visíveis",
     "Allow including up to three visible comments",
@@ -39,9 +43,10 @@ Object.entries(copy).forEach(([id, value]) => {
 $("command").textContent = "python3 native/setup.py " + chrome.runtime.id;
 async function loadPrefs() {
   const prefs = await chrome.storage.local.get(defaults);
+  $("photos").value = prefs.image ? (prefs.allPhotos ? "all" : "first") : "off";
   $("language").value = prefs.language;
   $("voice").value = prefs.voice;
-  for (const field of ["image", "comments", "agreed", "iconOnly"]) $(field).checked = prefs[field];
+  for (const field of ["comments", "agreed", "iconOnly"]) $(field).checked = prefs[field];
 }
 $("prefs").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -50,20 +55,54 @@ $("prefs").addEventListener("submit", async (e) => {
     language: $("language").value,
     voice: $("voice").value.trim(),
     comments: $("comments").checked,
-    image: $("image").checked,
+    image: $("photos").value !== "off",
+    allPhotos: $("photos").value === "all",
     agreed: $("agreed").checked,
   });
   $("saved").textContent = tr("Preferências salvas.", "Preferences saved.");
 });
-$("check").addEventListener("click", async () => {
-  const result = await chrome.runtime.sendMessage({ op: "status" });
+async function connectionStatus() {
+  const result = await chrome.runtime.sendMessage({ op: "status" }).catch(() => ({ error: "host" }));
+  const installed = result.ready || ["key", "permissions"].includes(result.error);
+  $("install").hidden = installed;
+  $("changeKey").hidden = !result.ready;
+  $("keyForm").hidden = !installed || result.ready;
+  $("cancelKey").hidden = !result.ready;
   $("health").textContent = result.ready
-    ? tr(
-        "Auxiliar conectado e chave configurada. Nenhuma chamada à API.",
-        "Helper connected and key configured. No API call made.",
-      )
+    ? tr("Chave configurada neste computador.", "Key configured on this computer.")
+    : result.error === "key" ? tr("Auxiliar pronto. Cole sua chave abaixo.", "Helper ready. Enter your key below.")
     : errorText(result.error);
-});
+}
+$("check").onclick = connectionStatus;
+$("changeKey").onclick = () => {
+  $("keyForm").hidden = false;
+  $("changeKey").hidden = true;
+  $("secret").focus();
+};
+$("cancelKey").onclick = () => {
+  $("secret").value = "";
+  $("keyMessage").textContent = "";
+  connectionStatus();
+};
+$("keyForm").onsubmit = async (event) => {
+  event.preventDefault();
+  if ($("saveKey").disabled) return;
+  $("saveKey").disabled = true;
+  $("cancelKey").disabled = true;
+  const key = $("secret").value.trim();
+  $("secret").value = "";
+  try {
+    const response = await chrome.runtime.sendMessage({ op: "setKey", key });
+    $("keyMessage").textContent = response.ready ? "" : errorText(response.error);
+    if (response.ready) await connectionStatus();
+  } catch {
+    $("keyMessage").textContent = errorText("host");
+  } finally {
+    $("saveKey").disabled = false;
+    $("cancelKey").disabled = false;
+  }
+};
+connectionStatus();
 $("allowMic").onclick = async () => {
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });

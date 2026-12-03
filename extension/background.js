@@ -41,6 +41,7 @@ async function prepareRecorder() {
 async function handle(msg, sender) {
   const settings = sender.url === extensionUrl("settings.html");
   const fromSite = sender.frameId === 0 && site(sender.url) && sender.tab?.id != null;
+  if (settings && msg.op === "setKey") return native({ op: "setKey", key: msg.key });
   if (settings && msg.op === "status") return native({ op: "status" });
   if (fromSite && msg.op === "settings") {
     await chrome.runtime.openOptionsPage();
@@ -51,14 +52,17 @@ async function handle(msg, sender) {
     voice: "",
     comments: false,
     image: false,
+    allPhotos: false,
   });
   if (!prefs.agreed) return { error: "consent" };
   if (fromSite && msg.op === "generate") {
+    const images = Array.isArray(msg.images) ? msg.images : [msg.image].filter(Boolean);
     return native({
       ...msg,
       voice: prefs.voice,
       comments: prefs.comments ? msg.comments : "",
-      image: prefs.image ? msg.image : "",
+      image: "",
+      images: prefs.image ? (prefs.allPhotos ? images : images.slice(0, 1)) : [],
     });
   }
   if (fromSite && msg.op === "mic") {

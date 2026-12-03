@@ -35,15 +35,24 @@ function createAngleContext(page) {
           : '.update-components-image img,img[src*="media.licdn.com/dms/image/"]',
       ) || [],
     );
-    const img = imgs.find(
-      (img) =>
-        visible(img) &&
-        !img.closest('.update-components-actor,.comments-comment-item,[class*="avatar"]') &&
-        (x || /feedshare|article-cover|image-shrink/i.test(img.currentSrc || img.src)),
-    );
-    if (!img) return {};
-    const url = img.currentSrc || img.src;
-    return { image: url, alt: img.alt || "" };
+    const images = new Set();
+    let alt = "";
+    for (const img of imgs) {
+      if (!visible(img) || img.closest('.update-components-actor,.comments-comment-item,[class*="avatar"]')) continue;
+      const owner = img.closest(x ? card + "," + quoteSelector : liCard);
+      if (owner && root !== owner && root.contains(owner)) continue;
+      let url;
+      try { url = new URL(img.currentSrc || img.src, document.baseURI); } catch { continue; }
+      if (url.protocol !== "https:" || url.username || url.password || url.port || url.href.length > 2048) continue;
+      if (x) {
+        if (url.hostname !== "pbs.twimg.com" || !url.pathname.startsWith("/media/")) continue;
+        if (url.searchParams.has("name")) url.searchParams.set("name", "large");
+      } else if (url.hostname !== "media.licdn.com" || !url.pathname.startsWith("/dms/image/") ||
+                 !/feedshare|article-cover|image-shrink/i.test(url.href)) continue;
+      if (!images.size) alt = img.alt || "";
+      images.add(url.href);
+    }
+    return { images: [...images], alt, video: Boolean(root?.querySelector("video")) };
   }
   function xSource(root) {
     if (!root) return null;
@@ -166,7 +175,7 @@ function createAngleContext(page) {
       }
     } else {
       const root = editor.closest(liCard);
-      if (!root) return { mode: "comment", post: "", comments: "", image: "" };
+      if (!root) return { mode: "comment", post: "", comments: "", images: [] };
       mode = "comment";
       const thread = editor.closest(".comments-comment-item,.comments-thread-item");
       const parent = elementText(
@@ -205,7 +214,8 @@ function createAngleContext(page) {
       author: source?.author || "",
       key: page.pathname + "|" + (source?.key || ""),
       post: ((source?.post || "") + caption).trim().slice(0, 6000),
-      image: source?.image || "",
+      images: source?.images || [],
+      video: Boolean(source?.video),
       comments: comments
         .filter(Boolean)
         .map((c) => c.slice(0, 450))

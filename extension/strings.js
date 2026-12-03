@@ -6,9 +6,11 @@ const defaults = {
   voice: "",
   comments: false,
   image: false,
+  allPhotos: false,
   agreed: false,
 };
 const errors = {
+  keyFormat: tr("Confira o formato da chave de API.", "Check the API key format."),
   host: tr("Configure o auxiliar local nas preferências.", "Set up the local helper in Settings."),
   key: tr("Configure sua chave no auxiliar local.", "Set up your key in the local helper."),
   permissions: tr(

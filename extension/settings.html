@@ -13,10 +13,19 @@
     </header>
     <section class="connection">
       <h2 id="connection"></h2>
-      <p id="setup"></p>
-      <code id="command"></code>
-      <p><button id="check" type="button" class="secondary"></button></p>
       <div role="status" id="health"></div>
+      <div hidden id="install">
+        <p id="setup"></p><code id="command"></code>
+        <p><button id="check" type="button" class="secondary"></button></p>
+      </div>
+      <p><button hidden id="changeKey" type="button" class="secondary"></button></p>
+      <form hidden id="keyForm" autocomplete="off">
+        <label for="secret" id="keyLabel"></label>
+        <input id="secret" type="password" required maxlength="512" autocomplete="off" spellcheck="false" />
+        <button type="submit" id="saveKey"></button>
+        <button type="button" class="secondary" id="cancelKey"></button>
+        <p id="keyMessage" role="status"></p>
+      </form>
       <button type="button" id="allowMic" class="secondary"></button>
       <span role="status" id="micStatus"></span>
     </section>
@@ -39,7 +48,11 @@
       </label>
       <h2 id="privacy"></h2>
       <p id="privacyText"></p>
-      <label><input type="checkbox" id="image" /> <span id="imageLabel"></span></label>
+      <label><span id="imageLabel"></span><select id="photos">
+        <option value="off" id="noPhotos"></option>
+        <option value="first" id="firstPhoto"></option>
+        <option value="all" id="allPhotos"></option>
+      </select></label>
       <label><input type="checkbox" id="comments" /> <span id="commentsLabel"></span></label>
       <label><input type="checkbox" id="agreed" /> <span id="enable"></span></label>
       <button id="save" type="submit"></button> <span id="saved" role="status"></span>

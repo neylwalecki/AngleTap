@@ -86,3 +86,18 @@ test("inline dictation reuses one recorder and only it can submit audio", async 
   assert.equal((await send({ op: "mic" }, sender)).error, "consent");
   assert.equal(state.sent.length, 1);
 });
+
+test("photo consent and settings-only key changes", async () => {
+  const { state, base, send } = harness();
+  const images = ["photo1", "photo2", "photo3", "photo4"];
+  const msg = { op: "generate", images };
+  for (const [image, allPhotos, count] of [[false, true, 0], [true, false, 1], [true, true, 4]]) {
+    Object.assign(state.prefs, { image, allPhotos });
+    await send(msg, sender);
+    assert.deepEqual(Array.from(state.sent.at(-1).images), images.slice(0, count));
+  }
+  const change = { op: "setKey", key: "sk-test-fixture" };
+  assert.equal((await send(change, sender)).error, "request");
+  assert.equal(state.sent.length, 3);
+  assert.equal((await send(change, { url: base + "settings.html" })).ready, true);
+});

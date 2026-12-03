@@ -252,6 +252,30 @@
     btn(modelPanel, ".foot button").click();
     await wait(15);
     check(controlled.textContent === first.lastChild.textContent, "Undo second draft insert");
+    // Media belongs to the target post. Synthetic DOM properties avoid network requests.
+    scenario.value = "reply";
+    render();
+    const article = surface.querySelector("article");
+    for (const name of ["a", "b", "c", "d", "a"]) {
+      const photo = document.createElement("div");
+      photo.dataset.testid = "tweetPhoto";
+      const img = document.createElement("img");
+      Object.defineProperty(img, "currentSrc", {value: "https://pbs.twimg.com/media/" + name + "?name=small"});
+      photo.append(img);
+      article.append(photo);
+    }
+    article.append(document.createElement("video"));
+    prefs.allPhotos = true;
+    await wait();
+    const album = current();
+    btn(album, ".trigger").click();
+    await wait();
+    check(requests.at(-1).images.length === 4 && requests.at(-1).images[0].endsWith("name=large"), "Four distinct post photos");
+    check(btn(album, ".media-note").textContent.includes("4") && /v[ií]deo/i.test(btn(album, ".media-note").textContent), "Media preview");
+    btn(album, ".source input[type=checkbox]").click();
+    btn(album, ".primary").click();
+    await wait();
+    check(requests.at(-1).images.length === 0, "Per-request media opt-out");
     result.dataset.qa = "PASS";
     result.textContent = "PASS";
   } catch (e) {

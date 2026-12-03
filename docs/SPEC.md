@@ -41,13 +41,13 @@ Ficam para uma decisão posterior histórico, integração com outras redes, out
 ## Contexto e controle
 
 - Usar o editor ativo e identificar o post associado. Se o alvo estiver ambíguo ou truncado, mostrar o trecho disponível e permitir corrigir o texto de referência. Evitar puxar o feed inteiro.
-- Permitir incluir comentários visíveis associados e uma imagem pública compatível do post. Ambos são opcionais. Mostrar a configuração antes da primeira chamada, inclusive o envio à OpenAI.
+- Permitir incluir comentários visíveis associados e fotos públicas compatíveis do post. A pessoa escolhe nenhuma, a primeira ou todas as disponíveis. O painel indica a quantidade e avisa quando o vídeo fica fora do pedido. Ambos são opcionais. Mostrar a configuração antes da primeira chamada, inclusive o envio à OpenAI.
 - Uma geração corresponde a uma ação explícita. Mostrar o carregamento ao abrir o painel e a cada nova rodada. Nova orientação preserva as alternativas anteriores se houver erro. Tratar falhas de configuração, rede, limite, resposta incompleta, microfone negado e mudança de editor.
 - Microfone acionado por escolha explícita, no painel do editor. Gravação temporária, parada e transcrição sob controle da pessoa. O áudio vai à OpenAI para transcrever e o texto volta à caixa para revisão. Sem gravação em repouso, escuta contínua ou publicação automática.
 
 ## Distribuição e engenharia
 
-Extensão Chrome Manifest V3 e auxiliar local via Native Messaging. O Chrome inicia o auxiliar sob demanda. A chave da OpenAI permanece na máquina do usuário, fora da extensão. Cada instalação OSS usa a própria conta de API. Chrome desktop em macOS e Linux são alvos iniciais. A primeira entrega é local, com README de instalação, diagnóstico sem consumo e teste sem chave. A escolha de licença e a publicação do repositório ficam para decisão do mantenedor. [Native Messaging](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging) · [Proteção da chave](https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety)
+Extensão Chrome Manifest V3 e auxiliar local via Native Messaging. O Chrome inicia o auxiliar sob demanda. A pessoa cadastra ou troca sua chave nas Preferências. O auxiliar guarda a chave em um arquivo de acesso restrito ao usuário. Cada instalação OSS usa a própria conta de API. Chrome desktop em macOS e Linux são alvos iniciais. A primeira entrega é local, com README de instalação, diagnóstico sem consumo e teste sem chave. A escolha de licença e a publicação do repositório ficam para decisão do mantenedor. [Native Messaging](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging) · [Proteção da chave](https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety)
 
 ## Aceite
 

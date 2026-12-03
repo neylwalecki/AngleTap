@@ -56,6 +56,7 @@ function startAngleTap(AngleContext, api) {
       border-radius:0;font-size:13px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
     .ref-value{color:var(--ink)} .ref-value.author{color:light-dark(#0774a5,#7dd4f9)}
     .reference[aria-expanded=true]{text-decoration:underline;text-underline-offset:3px}
+    .media-note{display:block;margin:-4px 0 8px;color:var(--soft)}
     .source{margin:0 0 12px;padding:9px;background:var(--hover);border-radius:9px}
     textarea{display:block;min-width:0;width:100%;resize:vertical;padding:8px;background:var(--surface);border:1px solid var(--line);border-radius:8px}
     .row{gap:7px;flex-wrap:wrap}
@@ -319,6 +320,7 @@ function startAngleTap(AngleContext, api) {
       () => send({ op: "settings" }),
     );
     tool(tr("Fechar", "Close"), '<path d="m6 6 12 12M18 6 6 18"/>', () => toggle(false));
+    const mediaNote = make("small", "", panel, "media-note");
     const details = make("div", "", panel, "source");
     details.id = "reference";
     summary.setAttribute("aria-controls", details.id);
@@ -357,7 +359,7 @@ function startAngleTap(AngleContext, api) {
       wrap.append(text);
       return box;
     }
-    const useImage = flag(tr("Incluir imagem", "Include image"));
+    const useImage = flag(tr("Incluir fotos", "Include photos"));
     const useComments = flag(tr("Incluir comentários", "Include visible replies"));
     const progress = make("div", "", panel, "progress");
     progress.setAttribute("role", "status");
@@ -556,19 +558,42 @@ function startAngleTap(AngleContext, api) {
       refValue.textContent =
         author ||
         sourceInput.value.trim().slice(0, 86) ||
-        (state.source.image ? tr("Imagem", "Image") : tr("Informar post", "Enter post"));
+        (state.source.images?.length ? tr("Imagem", "Image") : tr("Informar post", "Enter post"));
       refValue.classList.toggle("author", Boolean(author));
       summary.title = label[state.source.mode] + " · " + refValue.textContent;
     }
     sourceInput.addEventListener("input", updatePreview);
+    let photoPrefs;
+    function photosForRequest() {
+      const images = state.source.images || [];
+      return useImage.checked && !useImage.disabled
+        ? (photoPrefs?.allPhotos ? images : images.slice(0, 1)) : [];
+    }
+    function updateMediaNote() {
+      const count = photosForRequest().length;
+      const photos = count ? count + (count === 1 ? tr(" foto", " photo") : tr(" fotos", " photos")) : "";
+      const video = state.source.video ? tr("Vídeo fora do pedido", "Video excluded") : "";
+      mediaNote.textContent = [photos || tr("Somente texto", "Text only"), video].filter(Boolean).join(" · ");
+    }
+    useImage.addEventListener("change", updateMediaNote);
     function refreshFlags(prefs) {
-      useImage.disabled = !prefs.image || !state.source.image;
+      photoPrefs = prefs;
+      useImage.disabled = !prefs.image || !state.source.images?.length;
       useComments.disabled = !prefs.comments || !state.source.comments;
       if (!loaded) {
         useImage.checked = !useImage.disabled;
         useComments.checked = !useComments.disabled;
       }
+      updateMediaNote();
     }
+    state.mediaPreferencesChanged = (changes) => {
+      if (!photoPrefs) return;
+      const prefs = { ...photoPrefs };
+      for (const field of ["image", "allPhotos", "comments"]) {
+        if (changes[field]) prefs[field] = changes[field].newValue === true;
+      }
+      refreshFlags(prefs);
+    };
     async function toggle(open) {
       host.toggleAttribute("data-open", open);
       slot.hidden = open;
@@ -614,7 +639,7 @@ function startAngleTap(AngleContext, api) {
         mode: state.source.mode,
         post: sourceInput.value,
         ui: pt ? "pt-BR" : "en",
-        image: useImage.checked && !useImage.disabled ? state.source.image : "",
+        images: photosForRequest(),
         comments: useComments.checked && !useComments.disabled ? state.source.comments : "",
         language:
           language.value === "auto" && sourceInput.value === state.source.post
@@ -734,6 +759,7 @@ function startAngleTap(AngleContext, api) {
       positionHost(host, editor, slot);
       const authorChanged = state.source.author !== next.author;
       state.source = next;
+      if (photoPrefs) refreshFlags(photoPrefs);
       panel.setAttribute("aria-label", "AngleTap · " + label[next.mode]);
       if (!sourceInput.value || authorChanged) {
         if (!sourceInput.value) sourceInput.value = next.post;
@@ -760,7 +786,7 @@ function startAngleTap(AngleContext, api) {
       let context = AngleContext.collect(editor);
       const s = states.get(editor);
       if (!context && force && AngleContext.allowed()) {
-        context = { mode: "quote", manual: true, post: "", image: "", comments: "" };
+        context = { mode: "quote", manual: true, post: "", images: [], comments: "" };
       }
       if (!context) {
         if (s && !s.source.manual) {
@@ -808,6 +834,9 @@ function startAngleTap(AngleContext, api) {
   }
   let appearanceChanged = false;
   api.storage.onChanged.addListener((changes, area) => {
+    if (area === "local" && (changes.image || changes.allPhotos || changes.comments)) {
+      for (const state of states.values()) state.mediaPreferencesChanged(changes);
+    }
     if (area === "local" && changes.iconOnly) {
       appearanceChanged = true;
       setAppearance(changes.iconOnly.newValue);

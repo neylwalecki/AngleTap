@@ -4,26 +4,12 @@
 import argparse
 import getpass
 import json
-import os
 import re
 import shlex
 import sys
-import tempfile
 from pathlib import Path
 
-from host import CONFIG, HOST
-
-
-def write_private(path, contents, mode=0o600):
-    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-    with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, delete=False) as output:
-        try:
-            output.write(contents)
-            output.flush()
-            os.fchmod(output.fileno(), mode)
-            os.replace(output.name, path)
-        finally:
-            Path(output.name).unlink(missing_ok=True)
+from host import CONFIG, HOST, write_private
 
 
 def main():
@@ -39,7 +25,7 @@ def main():
     }
     if sys.platform not in dirs:
         parser.error("This installer supports Google Chrome on macOS and Linux.")
-    if args.change_key or not CONFIG.exists():
+    if args.change_key:
         secret = getpass.getpass("OpenAI project API key (hidden): ").strip()
         if not secret:
             parser.error("A key is required.")

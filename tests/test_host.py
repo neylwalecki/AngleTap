@@ -103,6 +103,24 @@ class HostTests(unittest.TestCase):
                 self.assertIn(host.LANGUAGES[language], fields["text"]["description"])
                 self.assertIn(host.LANGUAGES[ui], fields["label"]["description"])
 
+    def test_photo_album_preserves_order_and_filters_urls(self):
+        a, b = ["https://pbs.twimg.com/media/" + n for n in ("one", "two")]
+        with patch.object(host, "call", return_value=result(3)) as send:
+            host.generate({"mode": "reply", "images": [a, b, a, "file:///photo"]}, "fixture")
+            parts = json.loads(send.call_args.args[1])["input"][0]["content"]
+            self.assertEqual([p["image_url"] for p in parts[1:]], [a, b])
+            self.assertTrue(all(p["detail"] == "auto" for p in parts[1:]))
+
+    def test_settings_key_registration_and_rotation(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(host, "CONFIG", Path(tmp) / "key"):
+            for value in ("sk-fixture-one", "sk-fixture-two"):
+                self.assertEqual(host.dispatch({"op": "setKey", "key": value}), {"ready": True})
+                self.assertEqual(host.key(), value)
+                self.assertEqual(host.CONFIG.stat().st_mode & 0o777, 0o600)
+            with self.assertRaisesRegex(host.FriendlyError, "keyFormat"):
+                host.dispatch({"op": "setKey", "key": ""})
+            self.assertEqual(host.key(), "sk-fixture-two")
+
     def test_invalid_or_partial_options(self):
         for count, direction in [(3, ""), ("auto", "")]:
             with (
