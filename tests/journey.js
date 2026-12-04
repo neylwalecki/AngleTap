@@ -70,7 +70,31 @@
       check(editor().innerText.startsWith(idea(choices()[0]) + " Gostei"), "Prepend idea");
 
       const direction = shadow.querySelector(".compose textarea");
-      direction.value = "quero falar dos detalhes";
+      if (mode === "reply") {
+        const keyEvents = ["keydown", "keypress", "keyup"];
+        const pageKeys = [];
+        const recordShortcut = (event) => {
+          if (event.key.toLowerCase() === "n") pageKeys.push(event.type);
+        };
+        for (const type of keyEvents) document.addEventListener(type, recordShortcut);
+        const ideasBeforeTyping = [...choices()].map(idea);
+        direction.focus();
+        for (const key of "Novo tom nesse ponto") {
+          const init = { key, bubbles: true, composed: true, cancelable: true };
+          for (const type of keyEvents) {
+            check(direction.dispatchEvent(new KeyboardEvent(type, init)), "Typing was canceled");
+            if (type === "keypress") document.execCommand("insertText", false, key);
+          }
+        }
+        check(pageKeys.length === 0, "Direction activated the page's N shortcut: " + pageKeys);
+        check(direction.value === "Novo tom nesse ponto" && shadow.activeElement === direction, "Direction lost text or focus");
+        check(!btn(shadow, ".panel").hidden && JSON.stringify([...choices()].map(idea)) === JSON.stringify(ideasBeforeTyping), "Typing lost the current ideas");
+        surface.dispatchEvent(new KeyboardEvent("keydown", { key: "n", bubbles: true }));
+        check(pageKeys.join() === "keydown", "Page shortcut outside AngleTap was blocked");
+        for (const type of keyEvents) document.removeEventListener(type, recordShortcut);
+      } else {
+        direction.value = "quero falar dos detalhes";
+      }
       const n = shadow.querySelectorAll("select")[1];
       n.value = "2";
       btn(shadow, ".primary").click();

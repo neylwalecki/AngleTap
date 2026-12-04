@@ -862,12 +862,13 @@ function startAngleTap(AngleContext, api) {
     editor.addEventListener("focus", () => {
       lastFocused = editor;
     });
-    shadow.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") {
-        e.stopPropagation();
-        toggle(false);
-      }
-    });
+    // The page sees the shadow host as the key target, even when typing in a textarea.
+    for (const type of ["keydown", "keypress", "keyup"]) {
+      shadow.addEventListener(type, (event) => {
+        event.stopPropagation();
+        if (type === "keydown" && event.key === "Escape") toggle(false);
+      });
+    }
     updatePreview();
     state.update = (next) => {
       positionHost(host, editor, slot);
