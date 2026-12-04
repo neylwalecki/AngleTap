@@ -5,7 +5,7 @@
 | Dashboard field | Value |
 | --- | --- |
 | Name | AngleTap |
-| Package version | 0.7.0 |
+| Package version | 0.7.1 |
 | Suggested category | Productivity / Tools |
 | Default language | English |
 | Additional languages | Portuguese (Brazil), Spanish |
